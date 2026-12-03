@@ -8,5 +8,8 @@
 /captures
 .externalNativeBuild
 .cxx
+
+# Release signing material must never be committed
+keystore.properties
 *.keystore
 *.jks
