@@ -1,5 +1,11 @@
 package me.blog.korn123.gugudan.model
 
+/** 학습할 수 있는 단의 범위(2단~9단). */
+val TABLE_RANGE: IntRange = 2..9
+
+/** 학습표에 표시하는 곱하는 수의 범위(×1~×9). */
+val MULTIPLIER_RANGE: IntRange = 1..9
+
 enum class GameMode {
     STAGE_PRACTICE,
     RANDOM_QUIZ,
@@ -26,8 +32,18 @@ data class AnswerRecord(
     val isCorrect: Boolean get() = selectedAnswer == question.answer
 }
 
+data class MultiplicationRow(
+    val dan: Int,
+    val multiplier: Int,
+) {
+    val answer: Int get() = dan * multiplier
+    val expression: String get() = "$dan × $multiplier"
+}
+
 sealed interface Screen {
     data object Home : Screen
+
+    data object Table : Screen
 
     data object Play : Screen
 
@@ -57,7 +73,39 @@ data class GugudanUiState(
     val feedback: FeedbackState? = null,
     val bestTimeAttackScore: Int = 0,
     val isNewBestScore: Boolean = false,
+    val tableDan: Int = TABLE_RANGE.first,
+    val highlightedMultiplier: Int? = null,
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
+}
+
+/**
+ * 선택한 단만 연습하도록 설정을 바꾸고 바로 첫 문제를 내는 상태로 만듭니다.
+ * 답 입력 방식(4지선다/직접 입력)은 학습표에서 고른 그대로 유지합니다.
+ */
+fun GugudanUiState.startPracticeForDan(
+    dan: Int,
+    firstQuestion: Question,
+    totalQuestions: Int,
+): GugudanUiState {
+    val target = dan.coerceIn(TABLE_RANGE.first, TABLE_RANGE.last)
+    return copy(
+        screen = Screen.Play,
+        gameMode = GameMode.STAGE_PRACTICE,
+        selectedTables = setOf(target),
+        tableDan = target,
+        highlightedMultiplier = null,
+        currentQuestion = firstQuestion,
+        questionIndex = 0,
+        totalQuestions = totalQuestions,
+        remainingSeconds = 60,
+        score = 0,
+        combo = 0,
+        maxCombo = 0,
+        records = emptyList(),
+        keypadInput = "",
+        feedback = null,
+        isNewBestScore = false,
+    )
 }

@@ -1,5 +1,6 @@
 package me.blog.korn123.gugudan.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
@@ -21,6 +22,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Backspace
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
@@ -28,6 +30,7 @@ import androidx.compose.material.icons.filled.EmojiEvents
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -49,6 +52,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -57,11 +61,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
+import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Screen
+import me.blog.korn123.gugudan.model.TABLE_RANGE
 import me.blog.korn123.gugudan.ui.theme.CorrectGreen
 import me.blog.korn123.gugudan.ui.theme.WrongRed
 
@@ -72,6 +79,10 @@ fun GugudanApp(
     onSelectInputMode: (InputMode) -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
+    onOpenTable: () -> Unit,
+    onSelectTableDan: (Int) -> Unit,
+    onToggleTableRow: (Int) -> Unit,
+    onStartPracticeForDan: (Int) -> Unit,
     onStartGame: () -> Unit,
     onSubmitAnswer: (Int) -> Unit,
     onAppendDigit: (Int) -> Unit,
@@ -79,6 +90,10 @@ fun GugudanApp(
     onSubmitKeypad: () -> Unit,
     onExitToHome: () -> Unit,
 ) {
+    BackHandler(enabled = state.screen != Screen.Home) {
+        onExitToHome()
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
     ) { innerPadding ->
@@ -96,7 +111,18 @@ fun GugudanApp(
                         onSelectInputMode = onSelectInputMode,
                         onToggleTable = onToggleTable,
                         onSelectAllTables = onSelectAllTables,
+                        onOpenTable = onOpenTable,
                         onStartGame = onStartGame,
+                    )
+                }
+
+                Screen.Table -> {
+                    TableScreen(
+                        state = state,
+                        onSelectTableDan = onSelectTableDan,
+                        onToggleTableRow = onToggleTableRow,
+                        onStartPracticeForDan = onStartPracticeForDan,
+                        onExitToHome = onExitToHome,
                     )
                 }
 
@@ -131,6 +157,7 @@ private fun HomeScreen(
     onSelectInputMode: (InputMode) -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
+    onOpenTable: () -> Unit,
     onStartGame: () -> Unit,
 ) {
     Column(
@@ -154,6 +181,8 @@ private fun HomeScreen(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
+
+        TableEntryCard(onClick = onOpenTable)
 
         if (state.bestTimeAttackScore > 0) {
             Card(
@@ -385,6 +414,281 @@ private fun ModeOptionCard(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
+        }
+    }
+}
+
+@Composable
+private fun TableEntryCard(onClick: () -> Unit) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.secondary,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.TableChart,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondary,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "구구단 표",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                )
+                Text(
+                    text = "2~9단 전체를 한눈에 보고 외워요",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
+        }
+    }
+}
+
+@Composable
+private fun TableScreen(
+    state: GugudanUiState,
+    onSelectTableDan: (Int) -> Unit,
+    onToggleTableRow: (Int) -> Unit,
+    onStartPracticeForDan: (Int) -> Unit,
+    onExitToHome: () -> Unit,
+) {
+    val rows = remember(state.tableDan) { GugudanEngine.multiplicationRows(state.tableDan) }
+    val inputModeLabel = if (state.inputMode == InputMode.MULTIPLE_CHOICE) "4지선다" else "직접 입력"
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onExitToHome) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "홈으로",
+                )
+            }
+            Text(
+                text = "구구단 표",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.size(48.dp))
+        }
+
+        Text(
+            text = "단을 고르고 식을 탭하면 강조돼요.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+        )
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        DanSelector(
+            selectedDan = state.tableDan,
+            onSelect = onSelectTableDan,
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Column(
+            modifier =
+                Modifier
+                    .weight(1f)
+                    .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            rows.forEach { row ->
+                MultiplicationRowCard(
+                    row = row,
+                    highlighted = state.highlightedMultiplier == row.multiplier,
+                    onClick = { onToggleTableRow(row.multiplier) },
+                )
+            }
+            Spacer(modifier = Modifier.height(4.dp))
+        }
+
+        Spacer(modifier = Modifier.height(12.dp))
+
+        Text(
+            text = "${state.tableDan}단 · $inputModeLabel · 10문제",
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Button(
+            onClick = { onStartPracticeForDan(state.tableDan) },
+            shape = RoundedCornerShape(18.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "이 단 연습하기",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun DanSelector(
+    selectedDan: Int,
+    onSelect: (Int) -> Unit,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        TABLE_RANGE.chunked(4).forEach { rowDans ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                rowDans.forEach { dan ->
+                    val selected = dan == selectedDan
+                    FilterChip(
+                        selected = selected,
+                        onClick = { onSelect(dan) },
+                        label = {
+                            Text(
+                                text = "${dan}단",
+                                fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
+                                textAlign = TextAlign.Center,
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                        },
+                        colors =
+                            FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = MaterialTheme.colorScheme.primary,
+                                selectedLabelColor = MaterialTheme.colorScheme.onPrimary,
+                            ),
+                        border =
+                            FilterChipDefaults.filterChipBorder(
+                                enabled = true,
+                                selected = selected,
+                                borderColor = MaterialTheme.colorScheme.outlineVariant,
+                                selectedBorderColor = MaterialTheme.colorScheme.primary,
+                            ),
+                        modifier =
+                            Modifier
+                                .weight(1f)
+                                .height(44.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun MultiplicationRowCard(
+    row: MultiplicationRow,
+    highlighted: Boolean,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(16.dp),
+        border =
+            BorderStroke(
+                width = if (highlighted) 2.dp else 1.dp,
+                color =
+                    if (highlighted) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.outlineVariant
+                    },
+            ),
+        colors =
+            CardDefaults.cardColors(
+                containerColor =
+                    if (highlighted) {
+                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f)
+                    } else {
+                        MaterialTheme.colorScheme.surface
+                    },
+            ),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = row.expression,
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = if (highlighted) FontWeight.ExtraBold else FontWeight.Bold,
+                color =
+                    if (highlighted) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
+            Text(
+                text = "=",
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = row.answer.toString(),
+                fontSize = if (highlighted) 26.sp else 22.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color =
+                    if (highlighted) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurface
+                    },
+            )
         }
     }
 }

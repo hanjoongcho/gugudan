@@ -17,7 +17,10 @@ import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
+import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.Screen
+import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.startPracticeForDan
 
 class GugudanViewModel(
     application: Application,
@@ -69,6 +72,52 @@ class GugudanViewModel(
 
     fun selectAllTables() {
         _uiState.update { it.copy(selectedTables = (2..9).toSet()) }
+    }
+
+    fun openTable() {
+        _uiState.update { state ->
+            state.copy(
+                screen = Screen.Table,
+                highlightedMultiplier = null,
+            )
+        }
+    }
+
+    fun selectTableDan(dan: Int) {
+        if (dan !in TABLE_RANGE) return
+        _uiState.update { state ->
+            if (state.tableDan == dan) return@update state
+            state.copy(
+                tableDan = dan,
+                highlightedMultiplier = null,
+            )
+        }
+    }
+
+    fun toggleTableRow(multiplier: Int) {
+        if (multiplier !in MULTIPLIER_RANGE) return
+        _uiState.update { state ->
+            state.copy(
+                highlightedMultiplier =
+                    if (state.highlightedMultiplier == multiplier) null else multiplier,
+            )
+        }
+    }
+
+    /** 학습표에서 고른 단만 대상으로, 현재 답 입력 방식을 유지한 채 단별 연습을 바로 시작합니다. */
+    fun startPracticeForDan(dan: Int) {
+        timerJob?.cancel()
+        advanceJob?.cancel()
+
+        val target = dan.coerceIn(TABLE_RANGE.first, TABLE_RANGE.last)
+        val firstQuestion = GugudanEngine.generateQuestion(tables = setOf(target))
+        _uiState.update { state ->
+            state.startPracticeForDan(
+                dan = target,
+                firstQuestion = firstQuestion,
+                totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
+            )
+        }
     }
 
     fun startGame() {
@@ -170,6 +219,7 @@ class GugudanViewModel(
                 screen = Screen.Home,
                 feedback = null,
                 keypadInput = "",
+                highlightedMultiplier = null,
             )
         }
     }
