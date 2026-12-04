@@ -1,17 +1,156 @@
 # 구구단 게임 (Gugudan)
 
-2단부터 9단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다.
+[![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
+[![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
+
+2단부터 9단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 틀린 문제 복습까지 한 화면에서 확인할 수 있습니다.
+
+## 다운로드
+
+[![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
+
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases)에서 내려받을 수 있습니다. (첫 릴리스: [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1), `app-release.apk`)
+- 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
+- 최소 지원 버전은 Android 8.0(API 26)입니다.
+
+## 스크린샷
+
+<table>
+  <tr>
+    <td align="center"><img src="./docs/images/01-home.png" width="210" alt="홈 화면 - 게임 모드와 단 선택"></td>
+    <td align="center"><img src="./docs/images/02-quiz-play.png" width="210" alt="단별 연습 플레이 화면 (4지선다)"></td>
+    <td align="center"><img src="./docs/images/03-time-attack.png" width="210" alt="60초 타임어택 플레이 화면"></td>
+    <td align="center"><img src="./docs/images/04-result.png" width="210" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>홈 · 모드/단 선택</b><br>게임 모드, 연습할 단, 답 입력 방식 선택</td>
+    <td align="center"><b>단별 연습 플레이</b><br>점수·콤보·문제 진행률과 4지선다 보기</td>
+    <td align="center"><b>60초 타임어택</b><br>남은 시간과 진행 바, 실시간 점수</td>
+    <td align="center"><b>결과 화면</b><br>점수·정답 수·정확도·최대 콤보와 오답 복습</td>
+  </tr>
+</table>
 
 ## 주요 기능
 
-- **단별 연습**: 원하는 단만 골라서 10문제 풀기
-- **랜덤 퀴즈**: 2~9단 전체에서 무작위 10문제 풀기
-- **60초 타임어택**: 제한 시간 60초 안에 연속 콤보로 최고 점수 도전 (`SharedPreferences` 최고 점수 저장)
-- **답 입력 방식 전환**: 4지선다 / 직접 숫자 키패드 입력
-- **오답 복습**: 게임 종료 후 틀린 문제와 내 답을 모아 확인
+### 게임 모드
 
-## 프로젝트 구성
+- **단별 연습 (10문제)** — 2단부터 9단 중 원하는 단을 골라 10문제를 풀어요. 여러 단을 동시에 고를 수 있고, 최소 한 단은 항상 선택된 상태로 유지됩니다. `전체 선택`으로 2단부터 9단을 한 번에 고를 수도 있습니다.
+- **랜덤 퀴즈 (10문제)** — 2단부터 9단 전체에서 무작위로 10문제가 출제됩니다.
+- **60초 타임어택** — 60초 동안 문제가 계속 이어지고, 남은 시간 10초 이하가 되면 시간 배지가 빨간색으로 강조됩니다. 최고 점수는 `SharedPreferences`(`gugudan_prefs` / `best_time_attack_score`)에 저장되어 홈 화면 카드에 표시되고, 기록을 갱신하면 결과 화면 제목이 `신기록 달성!`으로 바뀝니다.
+- 단별 연습·랜덤 퀴즈는 10문제를 모두 풀면 자동으로 결과 화면으로 이동합니다.
 
-- Package: `me.blog.korn123.gugudan`
-- Min SDK: `26` / Target & Compile SDK: `37`
-- UI: Jetpack Compose + Material 3
+### 답 입력 방식
+
+- **4지선다** — 정답을 포함한 서로 다른 4개의 보기가 2×2 버튼으로 표시됩니다. 오답 보기는 정답 ±1, ±2, ±10과 이웃한 단의 곱처럼 헷갈리기 쉬운 값에서 뽑아, 눈으로만 찍지 않고 계산하게 만듭니다.
+- **직접 입력** — 0부터 9까지 숫자 키패드, 지우기(⌫), 확인 버튼으로 답을 입력합니다. 최대 두 자리까지 입력할 수 있고, 답은 입력한 숫자를 그대로 채점합니다.
+- 홈 화면의 분할 버튼에서 다음 게임에 쓸 입력 방식을 미리 고릅니다.
+
+### 점수 · 콤보
+
+- 정답 1문제당 기본 **10점**에 콤보 보너스 **(`콤보-1`) × 2점**이 더해집니다.
+- 콤보 보너스는 최대 **+10점**(6콤보 이상)까지만 올라가므로 문제당 최대 **20점**입니다.
+- 오답이면 점수를 얻지 못하고 콤보가 0으로 초기화됩니다. 10문제를 모두 맞히고 콤보를 이어 가면 최대 **170점**입니다.
+- 정답은 초록색, 오답은 빨간색으로 보기와 피드백 배너가 표시되며, 정답은 0.32초, 오답은 0.7초 뒤 다음 문제로 넘어갑니다. 오답일 때는 정답도 함께 알려 줍니다.
+
+### 결과 · 오답 복습
+
+- 결과 화면에서 **점수 · 정답 수 · 정확도 · 최대 콤보**를 한 장의 카드로 확인합니다. 정확도는 `정답 수 ÷ 푼 문제 수`를 백분율로 표시합니다.
+- 정확도에 따라 격려 문구가 달라집니다. (100% · 80% 이상 · 그 외)
+- 틀린 문제는 `다시 볼 문제` 목록에 `7 × 4 = 28`, `내 답: 27` 형태로 모아 보여 주어 바로 복습할 수 있습니다.
+- `다시 하기`로 같은 설정에서 새 게임을, `홈으로`로 설정 화면을 다시 열 수 있습니다.
+
+## 기술 스택
+
+| 항목 | 내용 |
+| --- | --- |
+| 언어 | Kotlin 2.4.21 |
+| UI | Jetpack Compose (Compose BOM 2026.09.00), Material 3 1.4.0, material-icons-extended 1.7.8 |
+| 아키텍처 | MVVM — `AndroidViewModel` + `StateFlow` 기반 단방향 상태 관리, 게임 규칙은 `GugudanEngine`으로 분리 |
+| 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
+| SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
+| 패키지 | `me.blog.korn123.gugudan` |
+| 테스트 | JUnit 4.13.2 (`app/src/test`) |
+| CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
+| 라이선스 | GPL-3.0 |
+
+## 프로젝트 구조
+
+```text
+gugudan/
+├── app/
+│   ├── build.gradle.kts                     # 앱 모듈 설정 (SDK, 릴리스 서명, 의존성)
+│   └── src/
+│       ├── main/
+│       │   ├── AndroidManifest.xml
+│       │   ├── java/me/blog/korn123/gugudan/
+│       │   │   ├── MainActivity.kt           # Compose 진입점, ViewModel 연결
+│       │   │   ├── domain/
+│       │   │   │   └── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
+│       │   │   ├── model/
+│       │   │   │   └── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
+│       │   │   └── ui/
+│       │   │       ├── GugudanApp.kt         # 홈 / 플레이 / 결과 화면
+│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수 저장
+│       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
+│       │   └── res/                          # 앱 이름(한/영), 아이콘, 테마 리소스
+│       └── test/java/me/blog/korn123/gugudan/
+│           └── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
+├── docs/images/                              # README 스크린샷
+├── gradle/
+│   ├── libs.versions.toml                    # 의존성 버전 카탈로그
+│   └── wrapper/gradle-wrapper.properties
+├── .github/workflows/gugudan-release-apk.yml # 릴리스 APK 빌드·배포 워크플로
+├── build.gradle.kts
+├── settings.gradle.kts
+└── gradlew / gradlew.bat
+```
+
+## 빌드 및 테스트
+
+Android SDK(플랫폼 37)와 JDK 17이 필요합니다.
+
+```bash
+# 단위 테스트 (문제 생성, 보기 중복 여부, 점수 계산 규칙)
+./gradlew testDebugUnitTest
+
+# 디버그 APK 빌드 → app/build/outputs/apk/debug/
+./gradlew assembleDebug
+
+# 릴리스 APK 빌드 → app/build/outputs/apk/release/
+./gradlew assembleRelease
+```
+
+릴리스 빌드는 다음 네 가지 환경 변수가 모두 있을 때만 서명됩니다. 값이 없으면 서명되지 않은 APK가 만들어집니다.
+
+```bash
+export ANDROID_KEYSTORE_PATH=/path/to/release.jks
+export ANDROID_KEYSTORE_PASSWORD=********
+export ANDROID_KEY_ALIAS=********
+export ANDROID_KEY_PASSWORD=********
+./gradlew assembleRelease
+```
+
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 `versionCode 1`, `versionName 1.0.0`으로 빌드됩니다.
+
+```bash
+./gradlew assembleRelease -PversionCode=2 -PversionName=1.0.1
+```
+
+## 릴리스 배포
+
+`v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
+
+```bash
+git tag v0.0.2
+git push origin v0.0.2
+```
+
+1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
+2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.0.2` → `versionName 0.0.2`)
+3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
+
+워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
+
+## 라이선스
+
+이 프로젝트는 [GNU General Public License v3.0](./LICENSE)을 따릅니다.
