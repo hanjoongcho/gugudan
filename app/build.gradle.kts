@@ -5,6 +5,23 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// Release version. Defaults match the current app version and can be overridden from the
+// command line or CI, e.g. ./gradlew assembleRelease -PversionCode=2 -PversionName=1.0.1
+val appVersionCode = findProperty("versionCode")?.toString()?.toIntOrNull() ?: 1
+val appVersionName = findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "1.0.0"
+
+// Release signing is enabled only when every keystore environment variable is present, so a
+// local build without a keystore keeps working (it just produces an unsigned release APK).
+val releaseSigningEnvironmentVariables = listOf(
+    "ANDROID_KEYSTORE_PATH",
+    "ANDROID_KEYSTORE_PASSWORD",
+    "ANDROID_KEY_ALIAS",
+    "ANDROID_KEY_PASSWORD",
+)
+val hasReleaseSigning = releaseSigningEnvironmentVariables.all {
+    !System.getenv(it).isNullOrBlank()
+}
+
 configure<ApplicationExtension> {
     namespace = "me.blog.korn123.gugudan"
     compileSdk = 37
@@ -13,9 +30,20 @@ configure<ApplicationExtension> {
         applicationId = "me.blog.korn123.gugudan"
         minSdk = 26
         targetSdk = 37
-        versionCode = 1
-        versionName = "1.0.0"
+        versionCode = appVersionCode
+        versionName = appVersionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    signingConfigs {
+        if (hasReleaseSigning) {
+            create("release") {
+                storeFile = file(System.getenv("ANDROID_KEYSTORE_PATH"))
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
     }
 
     buildTypes {
@@ -25,6 +53,9 @@ configure<ApplicationExtension> {
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro",
             )
+            if (hasReleaseSigning) {
+                signingConfig = signingConfigs.getByName("release")
+            }
         }
     }
 
