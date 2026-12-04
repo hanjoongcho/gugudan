@@ -20,21 +20,31 @@ class MainActivity : ComponentActivity() {
         setContent {
             GugudanTheme {
                 val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                val wrongAnswers by viewModel.activeWrongAnswers.collectAsStateWithLifecycle()
+                val wrongAnswerCount by viewModel.activeWrongAnswerCount.collectAsStateWithLifecycle()
                 GugudanApp(
                     state = uiState,
+                    wrongAnswers = wrongAnswers,
+                    wrongAnswerCount = wrongAnswerCount,
                     onSelectGameMode = viewModel::selectGameMode,
                     onSelectInputMode = viewModel::selectInputMode,
                     onToggleTable = viewModel::toggleTable,
                     onSelectAllTables = viewModel::selectAllTables,
                     onOpenTable = viewModel::openTable,
+                    onOpenWrongAnswers = viewModel::openWrongAnswers,
                     onSelectTableDan = viewModel::selectTableDan,
                     onToggleTableRow = viewModel::toggleTableRow,
                     onStartPracticeForDan = viewModel::startPracticeForDan,
                     onStartGame = viewModel::startGame,
+                    onStartReviewPractice = viewModel::startReviewPractice,
+                    onReleaseWrongAnswer = viewModel::releaseWrongAnswer,
+                    onClearWrongAnswers = viewModel::clearWrongAnswers,
                     onSubmitAnswer = viewModel::submitAnswer,
                     onAppendDigit = viewModel::appendDigit,
                     onBackspaceDigit = viewModel::backspaceDigit,
                     onSubmitKeypad = viewModel::submitKeypad,
+                    onRetry = viewModel::retryGame,
+                    onExitReview = viewModel::exitReviewToNotebook,
                     onExitToHome = viewModel::exitToHome,
                 )
             }

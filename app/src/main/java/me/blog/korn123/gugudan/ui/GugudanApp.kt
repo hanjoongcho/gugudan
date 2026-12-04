@@ -27,11 +27,13 @@ import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -52,7 +54,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -62,6 +66,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.domain.WrongAnswerRules
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
@@ -69,29 +74,45 @@ import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.ui.theme.CorrectGreen
 import me.blog.korn123.gugudan.ui.theme.WrongRed
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 
 @Composable
 fun GugudanApp(
     state: GugudanUiState,
+    wrongAnswers: List<WrongAnswerSummary>,
+    wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
+    onOpenWrongAnswers: () -> Unit,
     onSelectTableDan: (Int) -> Unit,
     onToggleTableRow: (Int) -> Unit,
     onStartPracticeForDan: (Int) -> Unit,
     onStartGame: () -> Unit,
+    onStartReviewPractice: () -> Unit,
+    onReleaseWrongAnswer: (Int, Int) -> Unit,
+    onClearWrongAnswers: () -> Unit,
     onSubmitAnswer: (Int) -> Unit,
     onAppendDigit: (Int) -> Unit,
     onBackspaceDigit: () -> Unit,
     onSubmitKeypad: () -> Unit,
+    onRetry: () -> Unit,
+    onExitReview: () -> Unit,
     onExitToHome: () -> Unit,
 ) {
     BackHandler(enabled = state.screen != Screen.Home) {
-        onExitToHome()
+        if (state.isReviewSession && (state.screen == Screen.Play || state.screen == Screen.Result)) {
+            onExitReview()
+        } else {
+            onExitToHome()
+        }
     }
 
     Scaffold(
@@ -107,11 +128,13 @@ fun GugudanApp(
                 Screen.Home -> {
                     HomeScreen(
                         state = state,
+                        wrongAnswerCount = wrongAnswerCount,
                         onSelectGameMode = onSelectGameMode,
                         onSelectInputMode = onSelectInputMode,
                         onToggleTable = onToggleTable,
                         onSelectAllTables = onSelectAllTables,
                         onOpenTable = onOpenTable,
+                        onOpenWrongAnswers = onOpenWrongAnswers,
                         onStartGame = onStartGame,
                     )
                 }
@@ -122,6 +145,17 @@ fun GugudanApp(
                         onSelectTableDan = onSelectTableDan,
                         onToggleTableRow = onToggleTableRow,
                         onStartPracticeForDan = onStartPracticeForDan,
+                        onExitToHome = onExitToHome,
+                    )
+                }
+
+                Screen.WrongAnswers -> {
+                    WrongAnswerScreen(
+                        wrongAnswers = wrongAnswers,
+                        wrongAnswerCount = wrongAnswerCount,
+                        onStartReviewPractice = onStartReviewPractice,
+                        onReleaseWrongAnswer = onReleaseWrongAnswer,
+                        onClearWrongAnswers = onClearWrongAnswers,
                         onExitToHome = onExitToHome,
                     )
                 }
@@ -140,7 +174,8 @@ fun GugudanApp(
                 Screen.Result -> {
                     ResultScreen(
                         state = state,
-                        onRetry = onStartGame,
+                        onRetry = onRetry,
+                        onExitReview = onExitReview,
                         onExitToHome = onExitToHome,
                     )
                 }
@@ -153,11 +188,13 @@ fun GugudanApp(
 @Composable
 private fun HomeScreen(
     state: GugudanUiState,
+    wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
+    onOpenWrongAnswers: () -> Unit,
     onStartGame: () -> Unit,
 ) {
     Column(
@@ -183,6 +220,11 @@ private fun HomeScreen(
         }
 
         TableEntryCard(onClick = onOpenTable)
+
+        WrongAnswerEntryCard(
+            count = wrongAnswerCount,
+            onClick = onOpenWrongAnswers,
+        )
 
         if (state.bestTimeAttackScore > 0) {
             Card(
@@ -471,6 +513,81 @@ private fun TableEntryCard(onClick: () -> Unit) {
 }
 
 @Composable
+private fun WrongAnswerEntryCard(
+    count: Int,
+    onClick: () -> Unit,
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = "오답 노트",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+                Text(
+                    text =
+                        if (count > 0) {
+                            "틀린 문제 ${count}개를 모아 다시 풀어요"
+                        } else {
+                            "지금은 복습할 오답이 없어요"
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
+                )
+            }
+            if (count > 0) {
+                Surface(
+                    shape = RoundedCornerShape(50),
+                    color = MaterialTheme.colorScheme.primary,
+                ) {
+                    Text(
+                        text = "${count}개",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
+            } else {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                )
+            }
+        }
+    }
+}
+
+@Composable
 private fun TableScreen(
     state: GugudanUiState,
     onSelectTableDan: (Int) -> Unit,
@@ -694,6 +811,317 @@ private fun MultiplicationRowCard(
 }
 
 @Composable
+private fun WrongAnswerScreen(
+    wrongAnswers: List<WrongAnswerSummary>,
+    wrongAnswerCount: Int,
+    onStartReviewPractice: () -> Unit,
+    onReleaseWrongAnswer: (Int, Int) -> Unit,
+    onClearWrongAnswers: () -> Unit,
+    onExitToHome: () -> Unit,
+) {
+    var showClearDialog by remember { mutableStateOf(false) }
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onExitToHome) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = "홈으로",
+                )
+            }
+            Text(
+                text = "오답 노트",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.size(48.dp))
+        }
+
+        Text(
+            text = "틀린 문제를 다시 풀어 맞히면 오답 노트에서 사라져요.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        WrongAnswerSummaryCard(wrongAnswerCount = wrongAnswerCount)
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        if (wrongAnswers.isEmpty()) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyWrongAnswerCard()
+            }
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                wrongAnswers.forEach { wrongAnswer ->
+                    WrongAnswerCard(
+                        wrongAnswer = wrongAnswer,
+                        onRelease = { onReleaseWrongAnswer(wrongAnswer.left, wrongAnswer.right) },
+                    )
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+
+            TextButton(
+                onClick = { showClearDialog = true },
+                modifier = Modifier.align(Alignment.End),
+            ) {
+                Text(
+                    text = "전체 비우기",
+                    color = WrongRed,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text =
+                if (wrongAnswerCount > 0) {
+                    "${wrongAnswerCount}문제 · 최대 ${WrongAnswerRules.REVIEW_QUESTION_LIMIT}문제 출제"
+                } else {
+                    "복습할 오답이 없어요"
+                },
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth(),
+        )
+
+        Spacer(modifier = Modifier.height(6.dp))
+
+        Button(
+            onClick = onStartReviewPractice,
+            enabled = wrongAnswerCount > 0,
+            shape = RoundedCornerShape(18.dp),
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(58.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.PlayArrow,
+                contentDescription = null,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "오답 집중 연습 시작",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text("오답 노트를 비울까요?") },
+            text = { Text("복습 목록에서만 사라지고 누적 오답 기록은 그대로 남아요.") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        onClearWrongAnswers()
+                    },
+                ) {
+                    Text("비우기", color = WrongRed, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text("취소")
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun WrongAnswerSummaryCard(wrongAnswerCount: Int) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = WrongRed.copy(alpha = 0.12f),
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.MenuBook,
+                        contentDescription = null,
+                        tint = WrongRed,
+                    )
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    text = "복습할 문제",
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text =
+                        if (wrongAnswerCount > 0) {
+                            "${wrongAnswerCount}개"
+                        } else {
+                            "모두 복습 완료"
+                        },
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = if (wrongAnswerCount > 0) WrongRed else CorrectGreen,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun EmptyWrongAnswerCard(modifier: Modifier = Modifier) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.CheckCircle,
+                contentDescription = null,
+                tint = CorrectGreen,
+                modifier = Modifier.size(40.dp),
+            )
+            Text(
+                text = "복습할 오답이 없어요",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = "틀린 문제가 생기면 여기에 차곡차곡 모여요.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun WrongAnswerCard(
+    wrongAnswer: WrongAnswerSummary,
+    onRelease: () -> Unit,
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = Modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    text = "${wrongAnswer.expression} = ${wrongAnswer.answer}",
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text =
+                        buildString {
+                            append("누적 ${wrongAnswer.wrongCount}회 오답")
+                            wrongAnswer.lastUserAnswer?.let { append(" · 최근 내 답 $it") }
+                        },
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = WrongRed.copy(alpha = 0.9f),
+                    fontWeight = FontWeight.SemiBold,
+                )
+                if (wrongAnswer.lastWrongAt > 0L) {
+                    Text(
+                        text = "마지막 오답 ${formatWrongAt(wrongAnswer.lastWrongAt)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            IconButton(onClick = onRelease) {
+                Icon(
+                    imageVector = Icons.Default.CheckCircle,
+                    contentDescription = "복습 완료로 표시",
+                    tint = CorrectGreen.copy(alpha = 0.85f),
+                )
+            }
+        }
+    }
+}
+
+private fun formatWrongAt(epochMillis: Long): String {
+    if (epochMillis <= 0L) return "-"
+    val date =
+        Instant
+            .ofEpochMilli(epochMillis)
+            .atZone(ZoneId.systemDefault())
+            .toLocalDate()
+    return date.format(WRONG_ANSWER_DATE_FORMAT)
+}
+
+private val WRONG_ANSWER_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일")
+
+@Composable
 private fun PlayScreen(
     state: GugudanUiState,
     onSubmitAnswer: (Int) -> Unit,
@@ -727,7 +1155,7 @@ private fun PlayScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     StatBadge(label = "점수", value = "${state.score}")
                     StatBadge(label = "콤보", value = "${state.combo}")
-                    if (state.gameMode == GameMode.TIME_ATTACK) {
+                    if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
                         StatBadge(
                             label = "남은 시간",
                             value = "${state.remainingSeconds}초",
@@ -742,7 +1170,16 @@ private fun PlayScreen(
                 }
             }
 
-            if (state.gameMode == GameMode.TIME_ATTACK) {
+            if (state.isReviewSession) {
+                Text(
+                    text = "오답 집중 연습 · ${state.questionIndex + 1}번째 문제",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+            }
+
+            if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
                 LinearProgressIndicator(
                     progress = { state.remainingSeconds / 60f },
                     modifier =
@@ -1051,6 +1488,7 @@ private fun KeypadPanel(
 private fun ResultScreen(
     state: GugudanUiState,
     onRetry: () -> Unit,
+    onExitReview: () -> Unit,
     onExitToHome: () -> Unit,
 ) {
     val total = state.records.size
@@ -1067,7 +1505,12 @@ private fun ResultScreen(
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                text = if (state.isNewBestScore) "신기록 달성!" else "결과",
+                text =
+                    when {
+                        state.isReviewSession -> "오답 연습 결과"
+                        state.isNewBestScore -> "신기록 달성!"
+                        else -> "결과"
+                    },
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -1075,6 +1518,8 @@ private fun ResultScreen(
             Text(
                 text =
                     when {
+                        state.isReviewSession && accuracy == 100 -> "전부 맞혔어요! 오답 노트가 가벼워졌어요."
+                        state.isReviewSession -> "맞힌 문제는 오답 노트에서 해제되고, 틀린 문제는 다시 모여요."
                         total == 0 -> "다음에는 더 빠르게 도전해 보아요!"
                         accuracy == 100 -> "완벽해요! 한 문제도 안 틀렸어요."
                         accuracy >= 80 -> "정말 잘했어요!"
@@ -1153,7 +1598,7 @@ private fun ResultScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             OutlinedButton(
-                onClick = onExitToHome,
+                onClick = if (state.isReviewSession) onExitReview else onExitToHome,
                 shape = RoundedCornerShape(16.dp),
                 modifier =
                     Modifier
@@ -1161,7 +1606,7 @@ private fun ResultScreen(
                         .height(54.dp),
             ) {
                 Text(
-                    text = "홈으로",
+                    text = if (state.isReviewSession) "오답 노트" else "홈으로",
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -1180,7 +1625,7 @@ private fun ResultScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = "다시 하기",
+                    text = if (state.isReviewSession) "다시 연습" else "다시 하기",
                     fontWeight = FontWeight.Bold,
                 )
             }

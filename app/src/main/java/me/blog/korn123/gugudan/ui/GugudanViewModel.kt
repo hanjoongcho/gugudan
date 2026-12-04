@@ -7,11 +7,18 @@ import androidx.lifecycle.viewModelScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import me.blog.korn123.gugudan.GugudanApplication
+import me.blog.korn123.gugudan.data.DefaultWrongAnswerRepository
+import me.blog.korn123.gugudan.data.WrongAnswerRepository
+import me.blog.korn123.gugudan.data.local.GugudanDatabase
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
@@ -20,10 +27,13 @@ import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.model.startPracticeForDan
+import me.blog.korn123.gugudan.model.startReviewSession
 
-class GugudanViewModel(
+class GugudanViewModel @JvmOverloads constructor(
     application: Application,
+    private val wrongAnswerRepository: WrongAnswerRepository = application.defaultWrongAnswerRepository(),
 ) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -34,6 +44,26 @@ class GugudanViewModel(
             ),
         )
     val uiState: StateFlow<GugudanUiState> = _uiState.asStateFlow()
+
+    /** 오답 노트에 표시할 활성 오답 목록입니다. */
+    val activeWrongAnswers: StateFlow<List<WrongAnswerSummary>> =
+        wrongAnswerRepository
+            .observeActiveWrongAnswers()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = emptyList(),
+            )
+
+    /** 홈 화면 오답 노트 배지에 표시할 복습 대상 개수입니다. */
+    val activeWrongAnswerCount: StateFlow<Int> =
+        wrongAnswerRepository
+            .observeActiveCount()
+            .stateIn(
+                scope = viewModelScope,
+                started = SharingStarted.Eagerly,
+                initialValue = 0,
+            )
 
     private var timerJob: Job? = null
     private var advanceJob: Job? = null
@@ -79,6 +109,18 @@ class GugudanViewModel(
             state.copy(
                 screen = Screen.Table,
                 highlightedMultiplier = null,
+            )
+        }
+    }
+
+    fun openWrongAnswers() {
+        timerJob?.cancel()
+        advanceJob?.cancel()
+        _uiState.update { state ->
+            state.copy(
+                screen = Screen.WrongAnswers,
+                feedback = null,
+                keypadInput = "",
             )
         }
     }
@@ -147,11 +189,65 @@ class GugudanViewModel(
                 keypadInput = "",
                 feedback = null,
                 isNewBestScore = false,
+                isReviewSession = false,
+                reviewQuestions = emptyList(),
             )
         }
 
         if (current.gameMode == GameMode.TIME_ATTACK) {
             startTimer()
+        }
+    }
+
+    /** 결과 화면의 '다시 하기'입니다. 오답 연습이었다면 같은 오답으로 다시 시작합니다. */
+    fun retryGame() {
+        if (_uiState.value.isReviewSession) {
+            startReviewPractice()
+        } else {
+            startGame()
+        }
+    }
+
+    /**
+     * 지금 활성 오답으로 오답 집중 연습을 시작합니다.
+     * 복습 대상이 없으면 오답 노트로 돌아갑니다.
+     */
+    fun startReviewPractice() {
+        timerJob?.cancel()
+        advanceJob?.cancel()
+        viewModelScope.launch {
+            val activeWrongAnswers = wrongAnswerRepository.getActiveWrongAnswers()
+            if (activeWrongAnswers.isEmpty()) {
+                _uiState.update { state ->
+                    state.copy(
+                        screen = Screen.WrongAnswers,
+                        isReviewSession = false,
+                        reviewQuestions = emptyList(),
+                        feedback = null,
+                        keypadInput = "",
+                    )
+                }
+                return@launch
+            }
+            val questions = buildReviewQuestions(activeWrongAnswers)
+            _uiState.update { state -> state.startReviewSession(questions) }
+        }
+    }
+
+    /** 오답 노트에서 문제 한 건을 복습 완료로 표시합니다. */
+    fun releaseWrongAnswer(
+        left: Int,
+        right: Int,
+    ) {
+        viewModelScope.launch {
+            wrongAnswerRepository.deactivate(left = left, right = right)
+        }
+    }
+
+    /** 오답 노트를 모두 비웁니다. 누적 오답 이력은 DB에 남습니다. */
+    fun clearWrongAnswers() {
+        viewModelScope.launch {
+            wrongAnswerRepository.clearActive()
         }
     }
 
@@ -165,6 +261,23 @@ class GugudanViewModel(
         val nextMaxCombo = maxOf(state.maxCombo, nextCombo)
         val earned = if (isCorrect) GugudanEngine.calculatePoints(nextCombo) else 0
         val record = AnswerRecord(question = question, selectedAnswer = selected)
+
+        if (isCorrect && state.isReviewSession) {
+            viewModelScope.launch {
+                wrongAnswerRepository.recordReviewCorrect(
+                    left = question.left,
+                    right = question.right,
+                )
+            }
+        } else if (!isCorrect) {
+            viewModelScope.launch {
+                wrongAnswerRepository.recordWrongAnswer(
+                    left = question.left,
+                    right = question.right,
+                    userAnswer = selected,
+                )
+            }
+        }
 
         _uiState.update {
             it.copy(
@@ -220,6 +333,23 @@ class GugudanViewModel(
                 feedback = null,
                 keypadInput = "",
                 highlightedMultiplier = null,
+                isReviewSession = false,
+                reviewQuestions = emptyList(),
+            )
+        }
+    }
+
+    /** 오답 연습을 중간에 그만두고 오답 노트로 돌아갑니다. */
+    fun exitReviewToNotebook() {
+        timerJob?.cancel()
+        advanceJob?.cancel()
+        _uiState.update {
+            it.copy(
+                screen = Screen.WrongAnswers,
+                feedback = null,
+                keypadInput = "",
+                isReviewSession = false,
+                reviewQuestions = emptyList(),
             )
         }
     }
@@ -244,6 +374,23 @@ class GugudanViewModel(
     private fun moveToNextQuestion() {
         val state = _uiState.value
         if (state.screen != Screen.Play) return
+
+        if (state.isReviewSession) {
+            val nextIndex = state.questionIndex + 1
+            if (nextIndex >= state.reviewQuestions.size) {
+                finishGame()
+                return
+            }
+            _uiState.update {
+                it.copy(
+                    currentQuestion = state.reviewQuestions[nextIndex],
+                    questionIndex = nextIndex,
+                    feedback = null,
+                    keypadInput = "",
+                )
+            }
+            return
+        }
 
         val nextIndex = state.questionIndex + 1
         if (state.gameMode != GameMode.TIME_ATTACK && nextIndex >= state.totalQuestions) {
@@ -280,7 +427,7 @@ class GugudanViewModel(
         _uiState.update { state ->
             var newBest = state.bestTimeAttackScore
             var isNewBest = false
-            if (state.gameMode == GameMode.TIME_ATTACK && state.score > state.bestTimeAttackScore) {
+            if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession && state.score > state.bestTimeAttackScore) {
                 newBest = state.score
                 isNewBest = true
                 prefs.edit().putInt(KEY_BEST_TIME_ATTACK, newBest).apply()
@@ -306,3 +453,7 @@ class GugudanViewModel(
         private const val KEY_BEST_TIME_ATTACK = "best_time_attack_score"
     }
 }
+
+private fun Application.defaultWrongAnswerRepository(): WrongAnswerRepository =
+    (this as? GugudanApplication)?.wrongAnswerRepository
+        ?: DefaultWrongAnswerRepository(GugudanDatabase.getInstance(this).wrongAnswerDao())
