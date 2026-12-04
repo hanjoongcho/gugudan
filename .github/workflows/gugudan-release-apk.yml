@@ -31,17 +31,17 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
       - name: Install Android SDK packages
         run: |
-          yes | sdkmanager --licenses > /dev/null || true
+          ANDROID_HOME="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=${ANDROID_HOME}" >> "$GITHUB_ENV"
+          SDKMANAGER="$(command -v sdkmanager || ls -d "${ANDROID_HOME}"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -n1)"
+          yes | "${SDKMANAGER}" --licenses > /dev/null || true
           # compileSdk = 37 이므로 해당 플랫폼을 설치한다. 플랫폼 패키지 이름은 SDK 저장소에 따라
           # "platforms;android-37.0"(마이너 버전 표기) 또는 "platforms;android-37" 이다.
           # build-tools 는 라이선스를 수락했으므로 AGP 가 필요한 버전을 자동으로 내려받는다.
-          sdkmanager --install "platform-tools" "platforms;android-37.0" > /dev/null \
-            || sdkmanager --install "platform-tools" "platforms;android-37" > /dev/null
+          "${SDKMANAGER}" --install "platform-tools" "platforms;android-37.0" > /dev/null \
+            || "${SDKMANAGER}" --install "platform-tools" "platforms;android-37" > /dev/null
 
       - name: Resolve release tag and version
         id: release
