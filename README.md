@@ -35,6 +35,7 @@
 ### 게임 모드
 
 - **단별 연습 (10문제)** — 2단부터 9단 중 원하는 단을 골라 10문제를 풀어요. 여러 단을 동시에 고를 수 있고, 최소 한 단은 항상 선택된 상태로 유지됩니다. `전체 선택`으로 2단부터 9단을 한 번에 고를 수도 있습니다.
+- **구구단 표 (학습표)** — 홈의 `구구단 표` 카드로 들어가면 2~9단을 골라 `N × 1` ~ `N × 9` 전체 식과 답을 한 화면에서 볼 수 있어요. 식을 탭하면 그 줄이 강조되고, 아래 `이 단 연습하기` 버튼으로 지금 고른 답 입력 방식 그대로 해당 단 10문제 연습을 바로 시작합니다.
 - **랜덤 퀴즈 (10문제)** — 2단부터 9단 전체에서 무작위로 10문제가 출제됩니다.
 - **60초 타임어택** — 60초 동안 문제가 계속 이어지고, 남은 시간 10초 이하가 되면 시간 배지가 빨간색으로 강조됩니다. 최고 점수는 `SharedPreferences`(`gugudan_prefs` / `best_time_attack_score`)에 저장되어 홈 화면 카드에 표시되고, 기록을 갱신하면 결과 화면 제목이 `신기록 달성!`으로 바뀝니다.
 - 단별 연습·랜덤 퀴즈는 10문제를 모두 풀면 자동으로 결과 화면으로 이동합니다.
@@ -130,10 +131,10 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 `versionCode 1`, `versionName 1.0.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 `versionCode 2`, `versionName 0.1.0`으로 빌드됩니다.
 
 ```bash
-./gradlew assembleRelease -PversionCode=2 -PversionName=1.0.1
+./gradlew assembleRelease -PversionCode=3 -PversionName=0.1.1
 ```
 
 ## 릴리스 배포

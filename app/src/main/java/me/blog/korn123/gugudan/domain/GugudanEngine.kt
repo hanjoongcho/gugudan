@@ -1,11 +1,22 @@
 package me.blog.korn123.gugudan.domain
 
+import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
+import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Question
+import me.blog.korn123.gugudan.model.TABLE_RANGE
 import kotlin.random.Random
 
 object GugudanEngine {
     const val DEFAULT_QUIZ_COUNT = 10
     const val TIME_ATTACK_SECONDS = 60
+
+    /** 2~9단 학습표에 표시할 `N × 1` ~ `N × 9` 행을 만듭니다. */
+    fun multiplicationRows(dan: Int): List<MultiplicationRow> {
+        if (dan !in TABLE_RANGE) return emptyList()
+        return MULTIPLIER_RANGE.map { multiplier ->
+            MultiplicationRow(dan = dan, multiplier = multiplier)
+        }
+    }
 
     fun generateQuestion(
         tables: Set<Int>,
