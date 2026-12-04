@@ -45,6 +45,8 @@ sealed interface Screen {
 
     data object Table : Screen
 
+    data object WrongAnswers : Screen
+
     data object Play : Screen
 
     data object Result : Screen
@@ -75,6 +77,8 @@ data class GugudanUiState(
     val isNewBestScore: Boolean = false,
     val tableDan: Int = TABLE_RANGE.first,
     val highlightedMultiplier: Int? = null,
+    val isReviewSession: Boolean = false,
+    val reviewQuestions: List<Question> = emptyList(),
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
@@ -107,5 +111,31 @@ fun GugudanUiState.startPracticeForDan(
         keypadInput = "",
         feedback = null,
         isNewBestScore = false,
+        isReviewSession = false,
+        reviewQuestions = emptyList(),
+    )
+}
+
+/**
+ * 활성 오답으로 만든 문제 목록으로 오답 집중 연습을 시작합니다.
+ * 답 입력 방식(4지선다/직접 입력)은 홈에서 고른 그대로 유지합니다.
+ */
+fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState {
+    val firstQuestion = questions.firstOrNull() ?: return this
+    return copy(
+        screen = Screen.Play,
+        currentQuestion = firstQuestion,
+        questionIndex = 0,
+        totalQuestions = questions.size,
+        remainingSeconds = 60,
+        score = 0,
+        combo = 0,
+        maxCombo = 0,
+        records = emptyList(),
+        keypadInput = "",
+        feedback = null,
+        isNewBestScore = false,
+        isReviewSession = true,
+        reviewQuestions = questions,
     )
 }

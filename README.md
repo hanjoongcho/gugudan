@@ -3,13 +3,13 @@
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 
-2단부터 9단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 틀린 문제 복습까지 한 화면에서 확인할 수 있습니다.
+2단부터 9단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있습니다.
 
 ## 다운로드
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases)에서 내려받을 수 있습니다. (첫 릴리스: [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1), `app-release.apk`)
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.1.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.1.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
 - 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
 - 최소 지원 버전은 Android 8.0(API 26)입니다.
 
@@ -60,17 +60,25 @@
 - 틀린 문제는 `다시 볼 문제` 목록에 `7 × 4 = 28`, `내 답: 27` 형태로 모아 보여 주어 바로 복습할 수 있습니다.
 - `다시 하기`로 같은 설정에서 새 게임을, `홈으로`로 설정 화면을 다시 열 수 있습니다.
 
+### 오답 노트 · 오답 집중 연습
+
+- **오답 노트 (Room 영구 저장)** — 단별 연습·랜덤 퀴즈·타임어택에서 틀린 문제는 기기 안 Room DB(`gugudan.db`의 `wrong_answers` 테이블)에 저장되어 앱을 껐다 켜도 그대로 남습니다. 같은 문제를 또 틀리면 누적 오답 횟수와 최근에 낸 답, 마지막 오답 시각이 갱신되고, 복습에서 맞혀 해제된 뒤 다시 틀리면 목록에 다시 올라옵니다.
+- **홈 화면 배지** — 홈의 `오답 노트` 카드에 지금 복습할 오답 개수가 `N개`로 표시되고, `틀린 문제 N개를 모아 다시 풀어요`라고 안내합니다. 복습할 오답이 없으면 `지금은 복습할 오답이 없어요`로 표시됩니다.
+- **오답 노트 화면** — 오답을 많이 낸 순서로 목록을 보여 주고, 각 항목에 `7 × 8 = 56` 식과 답, `누적 N회 오답`, 최근에 낸 답, 마지막 오답 날짜를 함께 표시합니다. 항목별로 복습 완료(해제)할 수 있고, `전체 비우기`는 확인 다이얼로그를 거쳐 목록에서만 지웁니다. 누적 오답 기록은 그대로 남습니다.
+- **오답 집중 연습** — `오답 집중 연습 시작`을 누르면 복습할 오답에서 중복 없이 섞어 최대 10문제를 출제합니다. 정답을 맞히면 그 문제는 오답 노트에서 해제되고, 틀리면 다시 누적됩니다. 고른 4지선다·직접 입력 방식은 그대로 유지되며, 끝나면 `오답 연습 결과` 화면에서 점수·정확도를 확인하고 `오답 노트`나 `다시 연습`으로 이어 갈 수 있습니다.
+
 ## 기술 스택
 
 | 항목 | 내용 |
 | --- | --- |
 | 언어 | Kotlin 2.4.21 |
 | UI | Jetpack Compose (Compose BOM 2026.09.00), Material 3 1.4.0, material-icons-extended 1.7.8 |
-| 아키텍처 | MVVM — `AndroidViewModel` + `StateFlow` 기반 단방향 상태 관리, 게임 규칙은 `GugudanEngine`으로 분리 |
+| 아키텍처 | MVVM — `AndroidViewModel` + `StateFlow` 기반 단방향 상태 관리, 게임 규칙은 `GugudanEngine`, 오답 노트·복습 규칙은 `WrongAnswerReview`로 분리 |
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
 | 패키지 | `me.blog.korn123.gugudan` |
-| 테스트 | JUnit 4.13.2 (`app/src/test`) |
+| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트를 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다. |
+| 테스트 | JUnit 4.13.2, Robolectric 4.18.1 (`app/src/test`) |
 | CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
 | 라이선스 | GPL-3.0 |
 
@@ -79,23 +87,41 @@
 ```text
 gugudan/
 ├── app/
-│   ├── build.gradle.kts                     # 앱 모듈 설정 (SDK, 릴리스 서명, 의존성)
+│   ├── build.gradle.kts                     # 앱 모듈 설정 (SDK, 릴리스 서명, 버전, 의존성)
+│   ├── schemas/
+│   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
+│   │       └── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── java/me/blog/korn123/gugudan/
+│       │   │   ├── GugudanApplication.kt     # Room DB·오답 노트 Repository 생성
 │       │   │   ├── MainActivity.kt           # Compose 진입점, ViewModel 연결
+│       │   │   ├── data/
+│       │   │   │   ├── WrongAnswerRepository.kt  # 오답 저장·복습 해제·전체 비우기
+│       │   │   │   └── local/
+│       │   │   │       ├── GugudanDatabase.kt    # Room DB (`wrong_answers`, version 1)
+│       │   │   │       ├── WrongAnswerDao.kt     # 오답 노트 SQL 쿼리
+│       │   │   │       └── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
 │       │   │   ├── domain/
-│       │   │   │   └── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
+│       │   │   │   ├── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
+│       │   │   │   └── WrongAnswerReview.kt  # 복습 문제 구성 규칙 (중복 제거·최대 10문제)
 │       │   │   ├── model/
-│       │   │   │   └── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
+│       │   │   │   ├── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
+│       │   │   │   └── WrongAnswerSummary.kt # 오답 노트 화면용 요약 모델
 │       │   │   └── ui/
-│       │   │       ├── GugudanApp.kt         # 홈 / 플레이 / 결과 화면
-│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수 저장
+│       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 플레이 / 결과 화면
+│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수·오답 노트 연동
 │       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
 │       │   └── res/                          # 앱 이름(한/영), 아이콘, 테마 리소스
 │       └── test/java/me/blog/korn123/gugudan/
-│           └── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
+│           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현
+│           ├── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
+│           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
+│           ├── WrongAnswerDaoTest.kt         # 오답 누적·재활성화·복습 해제·정렬 테스트
+│           ├── WrongAnswerRepositoryTest.kt  # Entity→Summary 매핑 테스트
+│           ├── WrongAnswerReviewTest.kt      # 복습 문제 구성·세션 전환 테스트
+│           └── WrongAnswerRoomTest.kt        # Robolectric 위 실제 Room DB 영속성 테스트
 ├── docs/images/                              # README 스크린샷
 ├── gradle/
 │   ├── libs.versions.toml                    # 의존성 버전 카탈로그
@@ -131,10 +157,10 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 `versionCode 2`, `versionName 0.1.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 3`, `versionName 0.2.0`으로 빌드됩니다.
 
 ```bash
-./gradlew assembleRelease -PversionCode=3 -PversionName=0.1.1
+./gradlew assembleRelease -PversionCode=4 -PversionName=0.2.1
 ```
 
 ## 릴리스 배포
@@ -142,12 +168,12 @@ export ANDROID_KEY_PASSWORD=********
 `v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
 
 ```bash
-git tag v0.0.2
-git push origin v0.0.2
+git tag v0.2.0
+git push origin v0.2.0
 ```
 
 1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
-2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.0.2` → `versionName 0.0.2`)
+2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.2.0` → `versionName 0.2.0`)
 3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
 
 워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
