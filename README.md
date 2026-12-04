@@ -17,16 +17,16 @@
 
 <table>
   <tr>
-    <td align="center"><img src="./docs/images/01-home.png" width="210" alt="홈 화면 - 게임 모드와 단 선택"></td>
-    <td align="center"><img src="./docs/images/02-quiz-play.png" width="210" alt="단별 연습 플레이 화면 (4지선다)"></td>
-    <td align="center"><img src="./docs/images/03-time-attack.png" width="210" alt="60초 타임어택 플레이 화면"></td>
-    <td align="center"><img src="./docs/images/04-result.png" width="210" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보"></td>
+    <td align="center" width="25%"><img src="./docs/images/01-home.png" width="200" alt="홈 화면 - 게임 모드와 단 선택"></td>
+    <td align="center" width="25%"><img src="./docs/images/02-quiz-play.png" width="200" alt="단별 연습 플레이 화면 (4지선다)"></td>
+    <td align="center" width="25%"><img src="./docs/images/03-time-attack.png" width="200" alt="60초 타임어택 플레이 화면"></td>
+    <td align="center" width="25%"><img src="./docs/images/04-result.png" width="200" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보"></td>
   </tr>
   <tr>
-    <td align="center"><b>홈 · 모드/단 선택</b><br>게임 모드, 연습할 단, 답 입력 방식 선택</td>
-    <td align="center"><b>단별 연습 플레이</b><br>점수·콤보·문제 진행률과 4지선다 보기</td>
-    <td align="center"><b>60초 타임어택</b><br>남은 시간과 진행 바, 실시간 점수</td>
-    <td align="center"><b>결과 화면</b><br>점수·정답 수·정확도·최대 콤보와 오답 복습</td>
+    <td align="center" width="25%"><b>홈 · 모드/단 선택</b><br>게임 모드, 연습할 단,<br>답 입력 방식 선택</td>
+    <td align="center" width="25%"><b>단별 연습 플레이</b><br>점수·콤보·문제 진행률과<br>4지선다 보기</td>
+    <td align="center" width="25%"><b>60초 타임어택</b><br>남은 시간과 진행 바,<br>실시간 점수</td>
+    <td align="center" width="25%"><b>결과 화면</b><br>점수·정답 수·정확도<br>최대 콤보와 오답 복습</td>
   </tr>
 </table>
 
