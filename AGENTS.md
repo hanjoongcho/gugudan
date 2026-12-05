@@ -1,7 +1,7 @@
 # AGENTS.md
 
 이 저장소에서 코드를 고치는 **AI 코딩 에이전트**(Claude Code, Codex, Gemini CLI, Cursor 등)가 따르는 규칙입니다.
-사람을 위한 소개·사용법은 [README.md](./README.md)에 있고, 이 문서는 "어디에 무엇을 어떤 규칙으로 넣을지"만 다룹니다.
+사람을 위한 소개·설치·빌드 안내는 [README.md](./README.md)에, 사용법과 규칙·구조 설명은 [위키](https://github.com/hanjoongcho/gugudan/wiki)에 있고, 이 문서는 "어디에 무엇을 어떤 규칙으로 넣을지"만 다룹니다.
 
 문서와 실제 코드가 어긋나는 항목은 **현재 상태**로 표시했습니다. 표시가 없으면 지금 코드가 이미 그렇게 되어 있는 규칙입니다.
 규칙을 바꾸고 싶으면 코드를 고치는 PR과 규칙을 고치는 변경을 같은 PR에 섞지 말고, PR 설명에 근거를 적어 주세요.
@@ -30,7 +30,7 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 (`sourceCompatibility`/`targetCompatibility` 17) | `gradle/wrapper/gradle-wrapper.properties`, `app/build.gradle.kts` |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 | `app/build.gradle.kts` |
 | 네임스페이스 | `me.blog.korn123.gugudan` (`applicationId` 동일) | `app/build.gradle.kts` |
-| 버전 | `versionCode` 9 / `versionName` v0.9.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
+| 버전 | `versionCode` 10 / `versionName` v0.9.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
 | 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` · `hall_of_fame_entries` · `speed_ranking_entries` (DB 버전 4, `MIGRATION_1_2` · `MIGRATION_2_3` · `MIGRATION_3_4`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
 | 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`, `feedback_sound_enabled`, `feedback_vibration_enabled`, `hall_of_fame_nickname`) | `GugudanViewModel.kt`, `data/feedback/FeedbackSettingsRepository.kt`, `data/HallOfFameNicknameRepository.kt` |
 | 피드백 | `SoundPool`로 `res/raw/sfx_*.wav`(직접 합성한 16-bit PCM) 재생 + `VibrationEffect` 파형 진동, `VIBRATE` 권한 | `data/feedback/FeedbackPlayer.kt`, `AndroidManifest.xml` |

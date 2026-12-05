@@ -1,11 +1,23 @@
-[한국어](README.md) | **English**
+[한국어](README.md) | **English** | [Wiki](https://github.com/hanjoongcho/gugudan/wiki/Home-en)
 
 # Gugudan Game (Multiplication Tables)
 
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
+[![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/gugudan/wiki/Home-en)
 
 An offline Android multiplication-table game built with Jetpack Compose, for practicing the 2–9 times tables and, in the challenge range, the 10–19 tables. It offers three game modes (table practice, random quiz, and a 60-second time attack) and two ways to answer (four choices or a number pad), and shows your score, combo, accuracy, and the times table on a single screen. Correct answers, misses, combo milestones, and new records each play a short sound and vibration, and sound and vibration can be turned off separately on the home and play screens. Missed questions are saved to a wrong-answer notebook and can be solved again in focused practice, and 60-second time-attack results can be registered under a nickname in the on-device Hall of Fame to compete for a top 10 within each practice range and answer-input combination. Finishing table practice or the random quiz with all 10 answers correct also times the run and records it on the fastest-time top 10 of the same Hall of Fame. Every screen is available in Korean and English and follows the device language.
+
+## Documentation
+
+More detail on usage, rules, and internals lives in the [wiki](https://github.com/hanjoongcho/gugudan/wiki/Home-en). This README introduces the app and covers installation and building; the wiki goes deeper into the rules and the implementation.
+
+| Page | What it covers |
+| --- | --- |
+| [Game Guide](https://github.com/hanjoongcho/gugudan/wiki/Game-Guide) | Practice ranges, answer input, game modes, the times table, screen-by-screen usage, the wrong-answer notebook, sound and vibration settings |
+| [Scoring, Stars & Ranking](https://github.com/hanjoongcho/gugudan/wiki/Scoring-Stars-and-Ranking) | Score and combo formula, table-mastery star criteria, the 60-second time-attack Hall of Fame, and the fastest 10-question ranking rules |
+| [Architecture & Database](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database) | Package structure and layer rules, manual DI, Room DB v1→v4 tables and migrations, test strategy, build and CI |
+| [Release History](https://github.com/hanjoongcho/gugudan/wiki/Release-History) | Release tags, dates, and highlights |
 
 ## Download
 
@@ -35,6 +47,8 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 </table>
 
 ## Features
+
+What follows is a feature summary. Screen-by-screen usage is in the [Game Guide](https://github.com/hanjoongcho/gugudan/wiki/Game-Guide), and the scoring, star, and ranking rules are in [Scoring, Stars & Ranking](https://github.com/hanjoongcho/gugudan/wiki/Scoring-Stars-and-Ranking).
 
 ### Game modes
 
@@ -114,12 +128,14 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 | Package | `me.blog.korn123.gugudan` |
 | Data | Room 2.8.5 (`room-runtime`, `room-ktx`, `room-compiler`) + KSP 2.3.15 — keeps the wrong-answer notebook, per-table mastery, Hall of Fame, and fastest-time records permanently in `gugudan.db` and exports the schema to `app/schemas` (current DB version 4, `MIGRATION_1_2`, `MIGRATION_2_3` and `MIGRATION_3_4`). |
 | Feedback | `SoundPool` (synthesized WAV in `res/raw/sfx_*.wav`) + `VibrationEffect`, with settings in `SharedPreferences` |
-| Tests | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — all under `app/src/test` (JVM) |
+| Tests | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — all under `app/src/test` (JVM), 24 test classes and 4 fake DAOs with 137 `@Test` methods |
 | Localization | Screen text is split 1:1 between `res/values/strings.xml` (Korean) and `res/values-en/strings.xml` (English) and referenced through Compose `stringResource()` and `pluralStringResource()`. |
 | CI | GitHub Actions — runs the tests, builds a signed APK, and publishes the Release on a `v*` tag push |
 | License | GPL-3.0 |
 
 ## Project structure
+
+Below is a folder summary. Per-package roles, layer rules, and the DB tables and migrations are in [Architecture & Database](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database).
 
 ```text
 gugudan/
@@ -245,13 +261,15 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-The version can be set with `-PversionCode` and `-PversionName`. Without them the build uses the current app version, `versionCode 9` and `versionName v0.9.0`.
+The version can be set with `-PversionCode` and `-PversionName`. Without them the build uses the current app version, `versionCode 10` and `versionName v0.9.0`.
 
 ```bash
 ./gradlew assembleRelease -PversionCode=8 -PversionName=v0.7.0
 ```
 
 ## Publishing a release
+
+Release tags, dates, and highlights so far are collected in the [Release History](https://github.com/hanjoongcho/gugudan/wiki/Release-History).
 
 Pushing a SemVer tag in the `v*` form runs the `.github/workflows/gugudan-release-apk.yml` workflow.
 
