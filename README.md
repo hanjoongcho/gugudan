@@ -9,7 +9,7 @@
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.2.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.2.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.6.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.6.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
 - 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
 - 최소 지원 버전은 Android 8.0(API 26)입니다.
 
@@ -36,7 +36,7 @@
 
 - **연습 범위 선택** — 홈의 `연습 범위`에서 `2~9단`(기본)과 `10~19단`(확장) 중 하나를 고릅니다. `10~19단`을 고르면 단 선택 칩이 `10단`~`19단`으로 바뀌고, 단별 연습·랜덤 퀴즈·60초 타임어택이 모두 그 범위에서 출제돼요. 확장 범위는 `19 × 19 = 361`까지 나오고, 구구단 표도 `10 × 1` ~ `19 × 19` 전체를 보여 줍니다.
 - **단별 연습 (10문제)** — 고른 범위(2~9단 또는 10~19단) 안에서 원하는 단을 골라 10문제를 풀어요. 여러 단을 동시에 고를 수 있고, 최소 한 단은 항상 선택된 상태로 유지됩니다. `전체 선택`으로 그 범위의 모든 단을 한 번에 고를 수도 있습니다.
-- **구구단 표 (학습표)** — 홈의 `구구단 표` 카드로 들어가면 2~19단을 골라 `N × 1` ~ `N × 9`(10~19단은 `N × 19`까지) 전체 식과 답을 한 화면에서 볼 수 있어요. 식을 탭하면 그 줄이 강조되고, 아래 `이 단 연습하기` 버튼으로 지금 고른 답 입력 방식 그대로 해당 단 10문제 연습을 바로 시작합니다.
+- **구구단 표 (학습표)** — 홈의 `구구단 표` 카드로 들어가면 홈에서 고른 연습 범위(2~9단 또는 10~19단)의 단을 골라 `N × 1` ~ `N × 9`(10~19단은 `N × 19`까지) 전체 식과 답을 한 화면에서 볼 수 있어요. 식을 탭하면 그 줄이 강조되고, 아래 `이 단 연습하기` 버튼으로 지금 고른 답 입력 방식 그대로 해당 단 10문제 연습을 바로 시작합니다.
 - **랜덤 퀴즈 (10문제)** — 고른 범위(2~9단 또는 10~19단) 전체에서 무작위로 10문제가 출제됩니다.
 - **60초 타임어택** — 고른 범위에서 60초 동안 문제가 계속 이어지고, 남은 시간 10초 이하가 되면 시간 배지가 빨간색으로 강조됩니다. 최고 점수는 `SharedPreferences`(`gugudan_prefs` / `best_time_attack_score`)에 저장되어 홈 화면 카드에 표시되고, 기록을 갱신하면 결과 화면 제목이 `신기록 달성!`으로 바뀝니다.
 - 단별 연습·랜덤 퀴즈는 10문제를 모두 풀면 자동으로 결과 화면으로 이동합니다.
@@ -95,7 +95,7 @@
 | 패키지 | `me.blog.korn123.gugudan` |
 | 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트와 단별 정복 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 2). |
 | 피드백 | `SoundPool`(합성 WAV `res/raw/sfx_*.wav`) + `VibrationEffect`, 설정은 `SharedPreferences` |
-| 테스트 | JUnit 4.13.2, Robolectric 4.18.1 (`app/src/test`) |
+| 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) |
 | 다국어 | 화면 문구는 `res/values/strings.xml`(한국어)·`res/values-en/strings.xml`(영어)에 1:1로 분리하고 Compose `stringResource()`·`pluralStringResource()`로 참조합니다. |
 | CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
 | 라이선스 | GPL-3.0 |
@@ -114,7 +114,7 @@ gugudan/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── java/me/blog/korn123/gugudan/
-│       │   │   ├── GugudanApplication.kt     # Room DB·오답 노트·단별 정복 Repository 생성
+│       │   │   ├── GugudanApplication.kt     # 수동 DI 진입점 (Room DB·오답 노트·단별 정복·피드백 Repository와 플레이어 생성)
 │       │   │   ├── MainActivity.kt           # Compose 진입점, ViewModel 연결
 │       │   │   ├── data/
 │       │   │   │   ├── WrongAnswerRepository.kt  # 오답 저장·복습 해제·전체 비우기
@@ -165,6 +165,8 @@ gugudan/
 │   ├── libs.versions.toml                    # 의존성 버전 카탈로그
 │   └── wrapper/gradle-wrapper.properties
 ├── .github/workflows/gugudan-release-apk.yml # 릴리스 APK 빌드·배포 워크플로
+├── AGENTS.md                                 # AI 코딩 에이전트용 작업 컨벤션
+├── LICENSE                                   # GPL-3.0
 ├── build.gradle.kts
 ├── settings.gradle.kts
 └── gradlew / gradlew.bat
@@ -195,10 +197,10 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 4`, `versionName 0.3.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 7`, `versionName v0.6.0`으로 빌드됩니다.
 
 ```bash
-./gradlew assembleRelease -PversionCode=5 -PversionName=0.3.1
+./gradlew assembleRelease -PversionCode=8 -PversionName=v0.6.1
 ```
 
 ## 릴리스 배포
@@ -206,12 +208,12 @@ export ANDROID_KEY_PASSWORD=********
 `v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
 
 ```bash
-git tag v0.3.0
-git push origin v0.3.0
+git tag v0.6.0
+git push origin v0.6.0
 ```
 
 1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
-2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.3.0` → `versionName 0.3.0`)
+2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.6.0` → `versionName 0.6.0`)
 3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
 
 워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
