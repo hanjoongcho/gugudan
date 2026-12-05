@@ -30,7 +30,7 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 (`sourceCompatibility`/`targetCompatibility` 17) | `gradle/wrapper/gradle-wrapper.properties`, `app/build.gradle.kts` |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 | `app/build.gradle.kts` |
 | 네임스페이스 | `me.blog.korn123.gugudan` (`applicationId` 동일) | `app/build.gradle.kts` |
-| 버전 | `versionCode` 8 / `versionName` v0.7.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
+| 버전 | `versionCode` 9 / `versionName` v0.8.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
 | 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` · `hall_of_fame_entries` · `speed_ranking_entries` (DB 버전 4, `MIGRATION_1_2` · `MIGRATION_2_3` · `MIGRATION_3_4`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
 | 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`, `feedback_sound_enabled`, `feedback_vibration_enabled`, `hall_of_fame_nickname`) | `GugudanViewModel.kt`, `data/feedback/FeedbackSettingsRepository.kt`, `data/HallOfFameNicknameRepository.kt` |
 | 피드백 | `SoundPool`로 `res/raw/sfx_*.wav`(직접 합성한 16-bit PCM) 재생 + `VibrationEffect` 파형 진동, `VIBRATE` 권한 | `data/feedback/FeedbackPlayer.kt`, `AndroidManifest.xml` |
@@ -139,7 +139,7 @@ model  →  (없음)
 - 화살표 **반대 방향 참조를 만들지 않습니다.** `model`이 `domain`을, `domain`이 `data`를, `data`가 `ui`를 알면 안 됩니다.
 - 계층을 가로지르는 값은 항상 `model/`의 타입으로 주고받습니다. `WrongAnswerEntity`가 UI로 새어 나가면 안 되고, 매핑은 `data`에서 합니다(현재 `WrongAnswerEntity.toSummary()`가 `data/WrongAnswerRepository.kt`에 있음).
 - **현재 상태**: `data/local/WrongAnswerDao.kt`는 복습 해제 기준을 위해 `domain.WrongAnswerRules.REVIEW_CORRECT_STREAK_TO_RELEASE`를 참조합니다. 규칙 상수를 `data`에 복제하지 말고 이 방향(`data → domain`)을 유지하세요.
-- **현재 상태**: `ui/GugudanViewModel.kt` 끝의 `private fun Application.defaultWrongAnswerRepository()`가 `data.local.GugudanDatabase`를 직접 생성하는 폴백입니다. 기존 코드 호환용이므로 이 패턴을 새로 늘리지 말고, 새 의존성은 `GugudanApplication`에 프로퍼티로 추가해 주입하세요.
+- **현재 상태**: `ui/GugudanViewModel.kt` 끝의 `private fun Application.default*()` 폴백 8개(오답 노트·단별 정복·명예의 전당·닉네임·최단시간·피드백 설정·피드백 플레이어·단조 시계)가 `GugudanApplication` 프로퍼티를 우선 쓰고, 없을 때만 `GugudanDatabase`·`SharedPreferences`를 직접 만들어 넘깁니다. 기존 코드 호환용이므로 이 패턴을 새로 늘리지 말고, 새 의존성은 `GugudanApplication`에 프로퍼티로 추가해 주입하세요.
 
 ### 3.3 새 기능을 넣을 위치
 
@@ -170,13 +170,13 @@ model  →  (없음)
 - 게임 진행 상태의 **단일 진실 공급원은 `GugudanViewModel._uiState`** 하나입니다. 콤보·점수·문제 인덱스·타이머를 컴포저블 안에 따로 두지 않습니다.
 - 상태 변경은 `_uiState.update { ... }`로만 하고, UI는 `val uiState: StateFlow<GugudanUiState>`를 읽기만 합니다.
 - 화면에서 필요한 파생 값은 상태의 계산 프로퍼티(`GugudanUiState.correctCount`, `wrongRecords`) 또는 `remember(key)`로 계산합니다(예: `val rows = remember(state.tableDan) { GugudanEngine.multiplicationRows(state.tableDan) }`).
-- 화면 로컬 `remember { mutableStateOf(...) }`는 **저장할 필요 없는 일시적 UI 상태**에만 씁니다. 현재 예: `WrongAnswerScreen`의 `showClearDialog`(확인 다이얼로그 노출). 게임 진행·설정·영속 데이터에는 쓰지 않습니다.
+- 화면 로컬 `remember { mutableStateOf(...) }`는 **저장할 필요 없는 일시적 UI 상태**에만 씁니다. 현재 예: `WrongAnswerScreen`·`HallOfFameScreen`의 `showClearDialog`(확인 다이얼로그 노출). 게임 진행·설정·영속 데이터에는 쓰지 않습니다.
 - 타이머와 지연 이동은 ViewModel의 `timerJob` / `advanceJob`이 담당합니다. 컴포저블에서 `LaunchedEffect`로 게임 루프를 돌리지 않습니다.
 
 ### 4.3 `Modifier` 규칙
 
 - 컴포저블이 `Modifier`를 받으면 **첫 번째 선택 파라미터**로 `modifier: Modifier = Modifier`를 두고, 내부 최상위 레이아웃에 그대로 적용합니다.
-- **현재 상태**: `EmptyWrongAnswerCard(modifier: Modifier = Modifier)`만 이 형태이고, 나머지 private 컴포저블은 `Modifier` 파라미터가 없거나 내부에서 직접 만듭니다. 새로 만드는 컴포저블은 반드시 `modifier`를 받고, 기존 컴포저블은 그 화면을 고치는 김에 함께 맞춥니다. 전면 개편 PR을 따로 만들지 않습니다.
+- **현재 상태**: `FeedbackToggleButtons`, `TableScopeSelector`, `TableMasterySummary`, `InputModeSelector`, `HallOfFameEntryCard`, `HallOfFameBoardTypeSelector`, `HallOfFameRow`, `HallOfFameResultCard`, `SpeedRankingRow`, `SpeedRankingResultCard`, `EmptyHallOfFameCard`, `TableMasteryResultCard`, `EmptyWrongAnswerCard`가 `modifier: Modifier = Modifier`를 첫 선택 파라미터로 받아 최상위 레이아웃에 적용합니다. `HomeScreen`·`TableScreen`·`WrongAnswerScreen`·`HallOfFameScreen`·`PlayScreen`·`ResultScreen` 같은 화면 컴포저블과 나머지 부품은 아직 받지 않습니다. 새로 만드는 컴포저블은 반드시 `modifier`를 받고, 기존 컴포저블은 그 화면을 고치는 김에 함께 맞춥니다. 전면 개편 PR은 따로 만들지 않습니다.
 
 ### 4.4 테마와 색
 
