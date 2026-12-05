@@ -178,9 +178,10 @@ model  →  (없음)
 
 ### 4.6 문자열과 로케일
 
-- 리소스는 `app/src/main/res/values/strings.xml`(한국어 기본)과 `app/src/main/res/values-en/strings.xml`(영어) **두 벌**입니다. 같은 `name`을 양쪽에 추가하고, 한쪽만 고치면 안 됩니다.
-- 앱 이름은 `app_name` 하나뿐이고, 화면 텍스트는 **현재 상태**: 한국어가 `GugudanApp.kt`에 직접 적혀 있습니다. 기존 하드코딩 문구를 대량으로 옮기는 PR은 만들지 말고, **새로 추가하거나 문구를 바꾸는 문자열부터** `strings.xml` + `values-en/strings.xml`에 넣고 `stringResource(...)`로 참조합니다.
-- 접근성: 아이콘에는 `contentDescription`을 답니다(기존 관례: `"홈으로"`). 장식용 아이콘은 `contentDescription = null`.
+- 리소스는 `app/src/main/res/values/strings.xml`(한국어 기본)과 `app/src/main/res/values-en/strings.xml`(영어) **두 벌**입니다. 같은 `name`을 양쪽에 추가하고, 한쪽만 고치면 안 됩니다. `<string>`·`<plurals>` 개수와 포맷 인자(`%1$d`, `%2$s`)도 두 파일이 1:1로 같아야 합니다.
+- 앱 이름은 `app_name` 하나뿐이고, 화면에 보이는 모든 문구는 `strings.xml` 리소스에 있습니다(한국어 하드코딩 없음). `ui/`에 문자열을 새로 적지 말고 `stringResource(...)`, 수량에 따라 달라지는 문구는 `pluralStringResource(...)`로 참조합니다. 날짜처럼 기기 로케일을 따라야 하는 값은 로케일 기반 포맷터를 씁니다(`formatWrongAt`의 `MMMd` 스켈레톤).
+- `model`·`domain`·`ViewModel`은 화면 문구를 갖지 않습니다. 문구를 고르는 조건(게임 모드·정확도·오답 수 등)만 상태로 넘기고, 어떤 리소스를 쓸지는 `ui/`가 정합니다.
+- 접근성: 아이콘에는 `contentDescription`을 답니다(기존 관례: `stringResource(R.string.action_back_to_home)` = "홈으로"). 장식용 아이콘은 `contentDescription = null`.
 
 ---
 

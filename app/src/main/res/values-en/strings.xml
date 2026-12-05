@@ -2,16 +2,105 @@
 <resources>
     <string name="app_name">Gugudan Game</string>
 
+    <!-- Common -->
+    <string name="action_back_to_home">Back to home</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="count_items">%1$d</string>
+    <string name="table_dan_label">×%1$d</string>
+
     <!-- Practice range · home -->
     <string name="home_subtitle">Master 2~9 and take on 10~19!</string>
     <string name="home_table_scope_title">Practice range</string>
     <string name="home_table_scope_basic">2~9</string>
     <string name="home_table_scope_extended">10~19</string>
     <string name="home_table_entry_description">See every table from 2 to 19 at a glance</string>
+    <string name="home_best_score_label">Best time-attack score</string>
+    <string name="home_best_score_value">%1$d pts</string>
+    <string name="home_game_mode_title">Game mode</string>
+    <string name="home_mode_stage_practice_title">Table practice</string>
+    <string name="home_mode_stage_practice_description">Pick the tables you want and solve 10 questions</string>
+    <string name="home_mode_random_title">Random quiz</string>
     <string name="home_mode_random_basic_description">10 random questions from the 2~9 tables</string>
     <string name="home_mode_random_extended_description">10 random questions from the 10~19 tables</string>
+    <string name="home_mode_time_attack_title">60-second time attack</string>
     <string name="home_mode_time_attack_basic_description">Score as high as you can in 60 seconds from the 2~9 tables</string>
     <string name="home_mode_time_attack_extended_description">Score as high as you can in 60 seconds from the 10~19 tables</string>
+    <string name="home_table_selection_title">Tables to practice</string>
+    <string name="home_select_all_tables">Select all</string>
+    <string name="home_input_mode_title">Answer input</string>
+    <string name="home_start_game">Start</string>
+    <string name="home_wrong_notes_empty">Nothing to review right now</string>
+    <plurals name="home_wrong_notes_pending">
+        <item quantity="one">%1$d wrong answer collected — solve it again</item>
+        <item quantity="other">%1$d wrong answers collected — solve them again</item>
+    </plurals>
+
+    <!-- Answer input modes -->
+    <string name="input_mode_multiple_choice">4 choices</string>
+    <string name="input_mode_keypad">Number pad</string>
+
+    <!-- Times table -->
+    <string name="table_title">Times table</string>
+    <string name="table_description">Pick a table and tap a row to highlight it.</string>
+    <string name="table_summary">Table %1$d · %2$s · %3$d questions</string>
+    <string name="table_start_practice">Practice this table</string>
+
+    <!-- Wrong answers -->
+    <string name="wrong_notes_title">Wrong answers</string>
+    <string name="wrong_notes_description">Answer a missed question correctly and it leaves the notebook.</string>
+    <string name="wrong_notes_none">No wrong answers to review</string>
+    <string name="wrong_notes_empty_description">Missed questions will collect here.</string>
+    <string name="wrong_notes_clear_all">Clear all</string>
+    <string name="wrong_notes_clear_dialog_title">Clear the wrong-answer notebook?</string>
+    <string name="wrong_notes_clear_dialog_message">This only clears the review list; the recorded history stays.</string>
+    <string name="wrong_notes_clear_confirm">Clear</string>
+    <string name="wrong_notes_summary_label">Questions to review</string>
+    <string name="wrong_notes_summary_all_cleared">All reviewed</string>
+    <string name="wrong_notes_start_review">Start wrong-answer practice</string>
+    <plurals name="wrong_notes_review_summary">
+        <item quantity="one">%1$d question · up to %2$d questions</item>
+        <item quantity="other">%1$d questions · up to %2$d questions</item>
+    </plurals>
+    <plurals name="wrong_answer_wrong_count">
+        <item quantity="one">Missed %1$d time</item>
+        <item quantity="other">Missed %1$d times</item>
+    </plurals>
+    <string name="wrong_answer_last_user_answer">last answer %1$d</string>
+    <string name="wrong_answer_last_missed_at">Last missed %1$s</string>
+    <string name="wrong_answer_mark_reviewed">Mark as reviewed</string>
+
+    <!-- Play -->
+    <string name="play_stat_score">Score</string>
+    <string name="play_stat_combo">Combo</string>
+    <string name="play_stat_time_left">Time left</string>
+    <string name="play_stat_seconds">%1$ds</string>
+    <string name="play_stat_question">Question</string>
+    <string name="play_review_progress">Wrong-answer practice · question %1$d</string>
+    <string name="play_feedback_correct">Correct!</string>
+    <string name="play_feedback_wrong">Not quite — the answer is %1$d</string>
+    <string name="play_keypad_placeholder">Enter your answer</string>
+    <string name="play_keypad_delete">Delete</string>
+    <string name="play_keypad_submit">OK</string>
+
+    <!-- Result -->
+    <string name="result_title">Result</string>
+    <string name="result_title_new_record">New record!</string>
+    <string name="result_title_review">Wrong-answer practice result</string>
+    <string name="result_message_review_perfect">All correct! Your notebook is lighter now.</string>
+    <string name="result_message_review">Correct ones leave the notebook; missed ones come back.</string>
+    <string name="result_message_time_attack_empty">Try to be a little faster next time!</string>
+    <string name="result_message_perfect">Perfect! Not a single miss.</string>
+    <string name="result_message_great">Great job!</string>
+    <string name="result_message_keep_going">A little more practice and it will click!</string>
+    <string name="result_metric_correct">Correct</string>
+    <string name="result_metric_correct_value">%1$d / %2$d</string>
+    <string name="result_metric_accuracy">Accuracy</string>
+    <string name="result_metric_accuracy_value">%1$d%%</string>
+    <string name="result_metric_max_combo">Max combo</string>
+    <string name="result_wrong_list_title">Review these (%1$d)</string>
+    <string name="result_your_answer">Your answer: %1$d</string>
+    <string name="result_retry">Play again</string>
+    <string name="result_retry_review">Practice again</string>
 
     <!-- Per-table mastery stars -->
     <string name="home_mastery_title">Table stars</string>
