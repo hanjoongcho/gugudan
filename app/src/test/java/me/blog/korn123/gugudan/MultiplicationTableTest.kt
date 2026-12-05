@@ -1,6 +1,7 @@
 package me.blog.korn123.gugudan
 
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.model.EXTENDED_MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
@@ -35,9 +36,23 @@ class MultiplicationTableTest {
     }
 
     @Test
-    fun multiplicationRows_returnsEmptyOutsideTwoToNine() {
+    fun multiplicationRows_supportsExtendedTables() {
+        val tenDan = GugudanEngine.multiplicationRows(10)
+        assertEquals("10단 기본 행 수", 9, tenDan.size)
+        assertEquals("10 × 9", tenDan.last().expression)
+        assertEquals(90, tenDan.last().answer)
+
+        val nineteenDan = GugudanEngine.multiplicationRows(19, EXTENDED_MULTIPLIER_RANGE)
+        assertEquals("19단 확장 행 수", 19, nineteenDan.size)
+        assertEquals((1..19).toList(), nineteenDan.map { it.multiplier })
+        assertEquals("19 × 19", nineteenDan.last().expression)
+        assertEquals(361, nineteenDan.last().answer)
+    }
+
+    @Test
+    fun multiplicationRows_returnsEmptyOutsideTwoToNineteen() {
         assertTrue(GugudanEngine.multiplicationRows(1).isEmpty())
-        assertTrue(GugudanEngine.multiplicationRows(10).isEmpty())
+        assertTrue(GugudanEngine.multiplicationRows(20).isEmpty())
     }
 
     @Test
