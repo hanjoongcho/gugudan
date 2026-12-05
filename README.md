@@ -9,7 +9,7 @@
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.1.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.1.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.2.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.2.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
 - 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
 - 최소 지원 버전은 Android 8.0(API 26)입니다.
 
@@ -177,10 +177,10 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 3`, `versionName 0.2.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 4`, `versionName 0.3.0`으로 빌드됩니다.
 
 ```bash
-./gradlew assembleRelease -PversionCode=4 -PversionName=0.2.1
+./gradlew assembleRelease -PversionCode=5 -PversionName=0.3.1
 ```
 
 ## 릴리스 배포
@@ -188,12 +188,12 @@ export ANDROID_KEY_PASSWORD=********
 `v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
-2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.2.0` → `versionName 0.2.0`)
+2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.3.0` → `versionName 0.3.0`)
 3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
 
 워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
