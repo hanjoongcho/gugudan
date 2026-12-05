@@ -19,16 +19,18 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="./docs/images/en-01-home.png" height="420" alt="Home screen - practice range, game mode, tables to practice, and answer input"></td>
-    <td align="center" width="25%"><img src="./docs/images/en-02-wrong-answers.png" height="420" alt="Wrong answers - the questions to review and focused practice"></td>
-    <td align="center" width="25%"><img src="./docs/images/en-03-play.png" height="420" alt="Play screen - score, combo, progress, and the number pad"></td>
-    <td align="center" width="25%"><img src="./docs/images/en-04-result.png" height="420" alt="Result screen - score, correct, accuracy, max combo, and Table 5 mastered"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-01-home.png" height="420" alt="Home screen - times table, wrong answers, and Hall of Fame cards with practice range and game mode"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-02-wrong-answers.png" height="420" alt="Wrong answers - the questions to review and focused practice"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-03-play.png" height="420" alt="Play screen - score, combo, progress, and the number pad"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-04-result.png" height="420" alt="Result screen - score, correct, accuracy, max combo, and Table 5 mastered"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-05-hall-of-fame.png" height="420" alt="Hall of Fame - 60-second time-attack and fastest-10 top 10s with practice range and answer-input filters"></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><b>Home · modes &amp; tables</b><br>Practice range and<br>game mode, answer input</td>
-    <td align="center" width="25%"><b>Wrong answers</b><br>Missed questions and<br>focused practice</td>
-    <td align="center" width="25%"><b>Play · number pad</b><br>Score, combo, progress<br>and the number pad</td>
-    <td align="center" width="25%"><b>Result · table mastery</b><br>Score, accuracy, combo<br>and stars earned</td>
+    <td align="center" width="20%"><b>Home · mode selection</b><br>Practice range and game mode,<br>times table and Hall of Fame</td>
+    <td align="center" width="20%"><b>Wrong answers</b><br>Missed questions and<br>focused practice</td>
+    <td align="center" width="20%"><b>Play · number pad</b><br>Score, combo, progress<br>and the number pad</td>
+    <td align="center" width="20%"><b>Result · table mastery</b><br>Score, accuracy, combo<br>and stars earned</td>
+    <td align="center" width="20%"><b>Hall of Fame</b><br>Time attack and fastest time<br>top 10s with filters</td>
   </tr>
 </table>
 
@@ -204,7 +206,7 @@ gugudan/
 │           ├── WrongAnswerRepositoryTest.kt  # entity→summary mapping tests
 │           ├── WrongAnswerReviewTest.kt      # review question composition and session switching tests
 │           └── WrongAnswerRoomTest.kt        # real Room DB persistence on Robolectric
-├── docs/images/                              # README screenshots
+├── docs/images/                              # README screenshots (home, wrong answers, play, result, Hall of Fame; Korean/English)
 ├── gradle/
 │   ├── libs.versions.toml                    # dependency version catalog
 │   └── wrapper/gradle-wrapper.properties

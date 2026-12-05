@@ -19,16 +19,18 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="./docs/images/ko-01-home.png" height="420" alt="홈 화면 - 연습 범위, 게임 모드, 연습할 단, 답 입력 방식 선택"></td>
-    <td align="center" width="25%"><img src="./docs/images/ko-02-wrong-notes.png" height="420" alt="오답 노트 - 틀린 문제 목록과 오답 집중 연습"></td>
-    <td align="center" width="25%"><img src="./docs/images/ko-03-play.png" height="420" alt="플레이 화면 - 점수·콤보·진행률과 숫자 키패드"></td>
-    <td align="center" width="25%"><img src="./docs/images/ko-04-result.png" height="420" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보와 5단 정복"></td>
+    <td align="center" width="20%"><img src="./docs/images/ko-01-home.png" height="420" alt="홈 화면 - 구구단 표·오답 노트·명예의 전당 카드와 연습 범위, 게임 모드 선택"></td>
+    <td align="center" width="20%"><img src="./docs/images/ko-02-wrong-notes.png" height="420" alt="오답 노트 - 틀린 문제 목록과 오답 집중 연습"></td>
+    <td align="center" width="20%"><img src="./docs/images/ko-03-play.png" height="420" alt="플레이 화면 - 점수·콤보·진행률과 숫자 키패드"></td>
+    <td align="center" width="20%"><img src="./docs/images/ko-04-result.png" height="420" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보와 5단 정복"></td>
+    <td align="center" width="20%"><img src="./docs/images/ko-05-hall-of-fame.png" height="420" alt="명예의 전당 - 60초 타임어택·10문제 최단시간 Top 10과 연습 범위·답 입력 방식 필터"></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><b>홈 · 모드/단 선택</b><br>연습 범위, 게임 모드,<br>연습할 단, 답 입력 방식</td>
-    <td align="center" width="25%"><b>오답 노트</b><br>틀린 문제 목록과<br>오답 집중 연습 시작</td>
-    <td align="center" width="25%"><b>플레이 · 직접 입력</b><br>점수·콤보·진행률과<br>숫자 키패드</td>
-    <td align="center" width="25%"><b>결과 · 단별 정복</b><br>점수·정확도·최대 콤보와<br>받은 별</td>
+    <td align="center" width="20%"><b>홈 · 모드 선택</b><br>연습 범위와 게임 모드,<br>구구단 표·명예의 전당</td>
+    <td align="center" width="20%"><b>오답 노트</b><br>틀린 문제 목록과<br>오답 집중 연습 시작</td>
+    <td align="center" width="20%"><b>플레이 · 직접 입력</b><br>점수·콤보·진행률과<br>숫자 키패드</td>
+    <td align="center" width="20%"><b>결과 · 단별 정복</b><br>점수·정확도·최대 콤보와<br>받은 별</td>
+    <td align="center" width="20%"><b>명예의 전당</b><br>60초 타임어택·최단시간<br>Top 10과 필터</td>
   </tr>
 </table>
 
@@ -204,7 +206,7 @@ gugudan/
 │           ├── WrongAnswerRepositoryTest.kt  # Entity→Summary 매핑 테스트
 │           ├── WrongAnswerReviewTest.kt      # 복습 문제 구성·세션 전환 테스트
 │           └── WrongAnswerRoomTest.kt        # Robolectric 위 실제 Room DB 영속성 테스트
-├── docs/images/                              # README 스크린샷
+├── docs/images/                              # README 스크린샷 (홈·오답 노트·플레이·결과·명예의 전당, 한국어/영어)
 ├── gradle/
 │   ├── libs.versions.toml                    # 의존성 버전 카탈로그
 │   └── wrapper/gradle-wrapper.properties
