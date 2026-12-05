@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">Gugudan Game</string>
+
+    <!-- Per-table mastery stars -->
+    <string name="home_mastery_title">Table stars</string>
+    <string name="home_mastery_count">%1$d / %2$d</string>
+    <string name="result_mastery_title">Table %1$d mastered</string>
+    <string name="result_mastery_accuracy">This run %1$d%% · Best %2$d%%</string>
+    <string name="result_mastery_new_best">New best record!</string>
+    <string name="result_mastery_total">Stars earned %1$d / %2$d</string>
 </resources>

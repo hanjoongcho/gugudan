@@ -79,9 +79,27 @@ data class GugudanUiState(
     val highlightedMultiplier: Int? = null,
     val isReviewSession: Boolean = false,
     val reviewQuestions: List<Question> = emptyList(),
+    val tableMasteries: Map<Int, TableMastery> = emptyMap(),
+    val lastMasteryResult: TableMasteryUpdate? = null,
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
+
+    /** 2~9단에서 지금까지 모은 별의 합계입니다. */
+    val totalMasteryStars: Int get() = TABLE_RANGE.sumOf { tableMasteries[it]?.bestStars ?: 0 }
+}
+
+/**
+ * 방금 끝난 게임이 단 한 개를 고른 단별 연습 10문제를 모두 푼 경우 그 단을 돌려줍니다.
+ * 단별 별점은 한 단의 정확도에만 매길 수 있으므로, 여러 단을 고른 연습·랜덤 퀴즈·
+ * 타임어택·오답 연습은 null입니다.
+ */
+fun GugudanUiState.completedPracticeDan(): Int? {
+    if (gameMode != GameMode.STAGE_PRACTICE || isReviewSession) return null
+    val dan = selectedTables.singleOrNull() ?: return null
+    if (dan !in TABLE_RANGE) return null
+    if (totalQuestions <= 0 || records.size < totalQuestions) return null
+    return dan
 }
 
 /**
@@ -113,6 +131,7 @@ fun GugudanUiState.startPracticeForDan(
         isNewBestScore = false,
         isReviewSession = false,
         reviewQuestions = emptyList(),
+        lastMasteryResult = null,
     )
 }
 
@@ -137,5 +156,6 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         isNewBestScore = false,
         isReviewSession = true,
         reviewQuestions = questions,
+        lastMasteryResult = null,
     )
 }

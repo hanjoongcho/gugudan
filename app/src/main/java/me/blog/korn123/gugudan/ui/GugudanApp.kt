@@ -61,11 +61,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import me.blog.korn123.gugudan.R
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.WrongAnswerRules
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
@@ -74,6 +77,7 @@ import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.TableMasteryUpdate
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.ui.theme.CorrectGreen
 import me.blog.korn123.gugudan.ui.theme.WrongRed
@@ -315,14 +319,31 @@ private fun HomeScreen(
                 ) {
                     (2..9).forEach { table ->
                         val selected = state.selectedTables.contains(table)
+                        val stars = state.tableMasteries[table]?.bestStars ?: 0
                         FilterChip(
                             selected = selected,
                             onClick = { onToggleTable(table) },
                             label = {
-                                Text(
-                                    text = "${table}단",
-                                    fontWeight = FontWeight.SemiBold,
-                                )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                ) {
+                                    Text(
+                                        text = "${table}단",
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        text = starText(stars),
+                                        fontSize = 11.sp,
+                                        letterSpacing = 0.5.sp,
+                                        color =
+                                            if (stars > 0) {
+                                                MaterialTheme.colorScheme.tertiary
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                            },
+                                    )
+                                }
                             },
                             colors =
                                 FilterChipDefaults.filterChipColors(
@@ -332,6 +353,11 @@ private fun HomeScreen(
                         )
                     }
                 }
+
+                TableMasterySummary(
+                    totalStars = state.totalMasteryStars,
+                    modifier = Modifier.padding(top = 2.dp),
+                )
             }
         }
 
@@ -381,6 +407,45 @@ private fun HomeScreen(
                 fontWeight = FontWeight.Bold,
             )
         }
+    }
+}
+
+@Composable
+private fun TableMasterySummary(
+    totalStars: Int,
+    modifier: Modifier = Modifier,
+) {
+    val maxStars = TableMasteryRules.MAX_TOTAL_STARS
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(R.string.home_mastery_title),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                text = stringResource(R.string.home_mastery_count, totalStars, maxStars),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+            )
+        }
+        LinearProgressIndicator(
+            progress = { totalStars.toFloat() / maxStars },
+            color = MaterialTheme.colorScheme.tertiary,
+            trackColor = MaterialTheme.colorScheme.surfaceVariant,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .height(6.dp),
+        )
     }
 }
 
@@ -1109,6 +1174,91 @@ private fun WrongAnswerCard(
     }
 }
 
+@Composable
+private fun TableMasteryResultCard(
+    update: TableMasteryUpdate,
+    totalStars: Int,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text = starText(update.mastery.bestStars),
+                    fontSize = 26.sp,
+                    letterSpacing = 2.sp,
+                    color = MaterialTheme.colorScheme.tertiary,
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.result_mastery_title, update.mastery.dan),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text =
+                            stringResource(
+                                R.string.result_mastery_accuracy,
+                                update.accuracy,
+                                update.mastery.bestAccuracy,
+                            ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                if (update.isNewBest) {
+                    Surface(
+                        shape = RoundedCornerShape(50),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            text = stringResource(R.string.result_mastery_new_best),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        )
+                    }
+                }
+                Text(
+                    text = stringResource(R.string.result_mastery_total, totalStars, TableMasteryRules.MAX_TOTAL_STARS),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+    }
+}
+
+/** 획득한 별을 `★★☆` 처럼 채운 별과 빈 별로 보여 줍니다. */
+private fun starText(
+    stars: Int,
+    maxStars: Int = 3,
+): String {
+    val filled = stars.coerceIn(0, maxStars)
+    return "★".repeat(filled) + "☆".repeat(maxStars - filled)
+}
+
 private fun formatWrongAt(epochMillis: Long): String {
     if (epochMillis <= 0L) return "-"
     val date =
@@ -1548,6 +1698,13 @@ private fun ResultScreen(
                 ResultMetric(label = "정확도", value = "$accuracy%")
                 ResultMetric(label = "최대 콤보", value = "${state.maxCombo}")
             }
+        }
+
+        state.lastMasteryResult?.let { masteryResult ->
+            TableMasteryResultCard(
+                update = masteryResult,
+                totalStars = state.totalMasteryStars,
+            )
         }
 
         if (state.wrongRecords.isNotEmpty()) {
