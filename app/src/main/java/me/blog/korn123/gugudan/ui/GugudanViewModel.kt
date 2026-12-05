@@ -33,13 +33,16 @@ import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
-import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.Screen
-import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
+import me.blog.korn123.gugudan.model.appendKeypadDigit
 import me.blog.korn123.gugudan.model.completedPracticeDan
+import me.blog.korn123.gugudan.model.keypadAnswerValue
+import me.blog.korn123.gugudan.model.removeKeypadDigit
 import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
+import me.blog.korn123.gugudan.model.withTableScope
 
 class GugudanViewModel @JvmOverloads constructor(
     application: Application,
@@ -94,16 +97,25 @@ class GugudanViewModel @JvmOverloads constructor(
 
     fun selectGameMode(mode: GameMode) {
         _uiState.update { state ->
+            val scopeTables = state.tableScope.tables
             val defaultTables =
-                if (mode == GameMode.STAGE_PRACTICE && state.selectedTables.size == 8) {
-                    setOf(2)
+                if (mode == GameMode.STAGE_PRACTICE && state.selectedTables.size == scopeTables.count()) {
+                    setOf(scopeTables.first)
                 } else if (mode != GameMode.STAGE_PRACTICE) {
-                    (2..9).toSet()
+                    scopeTables.toSet()
                 } else {
                     state.selectedTables
                 }
             state.copy(gameMode = mode, selectedTables = defaultTables)
         }
+    }
+
+    /**
+     * 홈에서 연습 범위(2~9단 / 10~19단)를 바꿉니다.
+     * 단별 정복 별점은 2~9단 기준 그대로라 확장 범위 연습에는 매기지 않습니다.
+     */
+    fun selectTableScope(scope: TableScope) {
+        _uiState.update { state -> state.withTableScope(scope) }
     }
 
     fun selectInputMode(mode: InputMode) {
@@ -131,7 +143,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun toggleTable(table: Int) {
-        if (table !in 2..9) return
+        if (table !in _uiState.value.tableScope.tables) return
         _uiState.update { state ->
             val current = state.selectedTables
             val updated =
@@ -145,7 +157,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun selectAllTables() {
-        _uiState.update { it.copy(selectedTables = (2..9).toSet()) }
+        _uiState.update { it.copy(selectedTables = it.tableScope.tables.toSet()) }
     }
 
     fun openTable() {
@@ -170,7 +182,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun selectTableDan(dan: Int) {
-        if (dan !in TABLE_RANGE) return
+        if (dan !in _uiState.value.tableScope.tables) return
         _uiState.update { state ->
             if (state.tableDan == dan) return@update state
             state.copy(
@@ -181,7 +193,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun toggleTableRow(multiplier: Int) {
-        if (multiplier !in MULTIPLIER_RANGE) return
+        if (multiplier !in _uiState.value.tableScope.multipliers) return
         _uiState.update { state ->
             state.copy(
                 highlightedMultiplier =
@@ -195,8 +207,13 @@ class GugudanViewModel @JvmOverloads constructor(
         timerJob?.cancel()
         advanceJob?.cancel()
 
-        val target = dan.coerceIn(TABLE_RANGE.first, TABLE_RANGE.last)
-        val firstQuestion = GugudanEngine.generateQuestion(tables = setOf(target))
+        val scope = _uiState.value.tableScope
+        val target = dan.coerceIn(scope.tables.first, scope.tables.last)
+        val firstQuestion =
+            GugudanEngine.generateQuestion(
+                tables = setOf(target),
+                multipliers = scope.multipliers,
+            )
         _uiState.update { state ->
             state.startPracticeForDan(
                 dan = target,
@@ -215,10 +232,14 @@ class GugudanViewModel @JvmOverloads constructor(
             if (current.gameMode == GameMode.STAGE_PRACTICE) {
                 current.selectedTables
             } else {
-                (2..9).toSet()
+                current.tableScope.tables.toSet()
             }
 
-        val firstQuestion = GugudanEngine.generateQuestion(tables = activeTables)
+        val firstQuestion =
+            GugudanEngine.generateQuestion(
+                tables = activeTables,
+                multipliers = current.tableScope.multipliers,
+            )
         _uiState.update {
             it.copy(
                 screen = Screen.Play,
@@ -351,23 +372,17 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun appendDigit(digit: Int) {
-        val state = _uiState.value
-        if (state.feedback != null) return
-        if (state.keypadInput.length >= 2) return
-        if (state.keypadInput.isEmpty() && digit == 0) return
-        _uiState.update { it.copy(keypadInput = it.keypadInput + digit.toString()) }
+        if (_uiState.value.feedback != null) return
+        _uiState.update { it.appendKeypadDigit(digit) }
     }
 
     fun backspaceDigit() {
-        val state = _uiState.value
-        if (state.feedback != null) return
-        if (state.keypadInput.isNotEmpty()) {
-            _uiState.update { it.copy(keypadInput = it.keypadInput.dropLast(1)) }
-        }
+        if (_uiState.value.feedback != null) return
+        _uiState.update { it.removeKeypadDigit() }
     }
 
     fun submitKeypad() {
-        val value = _uiState.value.keypadInput.toIntOrNull() ?: return
+        val value = _uiState.value.keypadAnswerValue() ?: return
         submitAnswer(value)
     }
 
@@ -449,11 +464,12 @@ class GugudanViewModel @JvmOverloads constructor(
             if (state.gameMode == GameMode.STAGE_PRACTICE) {
                 state.selectedTables
             } else {
-                (2..9).toSet()
+                state.tableScope.tables.toSet()
             }
         val nextQuestion =
             GugudanEngine.generateQuestion(
                 tables = activeTables,
+                multipliers = state.tableScope.multipliers,
                 previous = state.currentQuestion,
             )
 

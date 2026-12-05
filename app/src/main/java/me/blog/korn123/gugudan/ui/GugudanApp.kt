@@ -81,7 +81,7 @@ import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Screen
-import me.blog.korn123.gugudan.model.TABLE_RANGE
+import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.TableMasteryUpdate
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.ui.theme.CorrectGreen
@@ -97,6 +97,7 @@ fun GugudanApp(
     wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
+    onSelectTableScope: (TableScope) -> Unit,
     onToggleSoundFeedback: () -> Unit,
     onToggleVibrationFeedback: () -> Unit,
     onToggleTable: (Int) -> Unit,
@@ -142,6 +143,7 @@ fun GugudanApp(
                         wrongAnswerCount = wrongAnswerCount,
                         onSelectGameMode = onSelectGameMode,
                         onSelectInputMode = onSelectInputMode,
+                        onSelectTableScope = onSelectTableScope,
                         onToggleSoundFeedback = onToggleSoundFeedback,
                         onToggleVibrationFeedback = onToggleVibrationFeedback,
                         onToggleTable = onToggleTable,
@@ -206,6 +208,7 @@ private fun HomeScreen(
     wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
+    onSelectTableScope: (TableScope) -> Unit,
     onToggleSoundFeedback: () -> Unit,
     onToggleVibrationFeedback: () -> Unit,
     onToggleTable: (Int) -> Unit,
@@ -237,7 +240,7 @@ private fun HomeScreen(
                     color = MaterialTheme.colorScheme.primary,
                 )
                 Text(
-                    text = "2단부터 9단까지 재미있게 익혀 보아요!",
+                    text = stringResource(R.string.home_subtitle),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -295,6 +298,18 @@ private fun HomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
+                text = stringResource(R.string.home_table_scope_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            TableScopeSelector(
+                selectedScope = state.tableScope,
+                onSelectScope = onSelectTableScope,
+            )
+        }
+
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Text(
                 text = "게임 모드",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
@@ -308,14 +323,14 @@ private fun HomeScreen(
             )
             ModeOptionCard(
                 title = "랜덤 퀴즈",
-                description = "2~9단 전체에서 무작위 10문제",
+                description = stringResource(state.tableScope.randomQuizDescriptionRes()),
                 icon = Icons.Default.Shuffle,
                 selected = state.gameMode == GameMode.RANDOM_QUIZ,
                 onClick = { onSelectGameMode(GameMode.RANDOM_QUIZ) },
             )
             ModeOptionCard(
                 title = "60초 타임어택",
-                description = "제한 시간 안에 연속 콤보로 최고 점수 도전",
+                description = stringResource(state.tableScope.timeAttackDescriptionRes()),
                 icon = Icons.Default.Timer,
                 selected = state.gameMode == GameMode.TIME_ATTACK,
                 onClick = { onSelectGameMode(GameMode.TIME_ATTACK) },
@@ -343,9 +358,10 @@ private fun HomeScreen(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    (2..9).forEach { table ->
+                    state.tableScope.tables.forEach { table ->
                         val selected = state.selectedTables.contains(table)
                         val stars = state.tableMasteries[table]?.bestStars ?: 0
+                        val showsStars = state.tableScope.tracksMastery
                         FilterChip(
                             selected = selected,
                             onClick = { onToggleTable(table) },
@@ -358,17 +374,19 @@ private fun HomeScreen(
                                         text = "${table}단",
                                         fontWeight = FontWeight.SemiBold,
                                     )
-                                    Text(
-                                        text = starText(stars),
-                                        fontSize = 11.sp,
-                                        letterSpacing = 0.5.sp,
-                                        color =
-                                            if (stars > 0) {
-                                                MaterialTheme.colorScheme.tertiary
-                                            } else {
-                                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                                            },
-                                    )
+                                    if (showsStars) {
+                                        Text(
+                                            text = starText(stars),
+                                            fontSize = 11.sp,
+                                            letterSpacing = 0.5.sp,
+                                            color =
+                                                if (stars > 0) {
+                                                    MaterialTheme.colorScheme.tertiary
+                                                } else {
+                                                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                                                },
+                                        )
+                                    }
                                 }
                             },
                             colors =
@@ -380,10 +398,12 @@ private fun HomeScreen(
                     }
                 }
 
-                TableMasterySummary(
-                    totalStars = state.totalMasteryStars,
-                    modifier = Modifier.padding(top = 2.dp),
-                )
+                if (state.tableScope.tracksMastery) {
+                    TableMasterySummary(
+                        totalStars = state.totalMasteryStars,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
+                }
             }
         }
 
@@ -498,6 +518,47 @@ private fun FeedbackToggleButtons(
         }
     }
 }
+
+@Composable
+private fun TableScopeSelector(
+    selectedScope: TableScope,
+    onSelectScope: (TableScope) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val scopes = TableScope.entries
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        scopes.forEachIndexed { index, scope ->
+            SegmentedButton(
+                selected = scope == selectedScope,
+                onClick = { onSelectScope(scope) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = scopes.size),
+            ) {
+                Text(stringResource(scope.scopeLabelRes()))
+            }
+        }
+    }
+}
+
+/** 범위 선택 버튼의 라벨입니다. */
+private fun TableScope.scopeLabelRes(): Int =
+    when (this) {
+        TableScope.BASIC -> R.string.home_table_scope_basic
+        TableScope.EXTENDED -> R.string.home_table_scope_extended
+    }
+
+/** 범위에 따른 랜덤 퀴즈 설명입니다. */
+private fun TableScope.randomQuizDescriptionRes(): Int =
+    when (this) {
+        TableScope.BASIC -> R.string.home_mode_random_basic_description
+        TableScope.EXTENDED -> R.string.home_mode_random_extended_description
+    }
+
+/** 범위에 따른 60초 타임어택 설명입니다. */
+private fun TableScope.timeAttackDescriptionRes(): Int =
+    when (this) {
+        TableScope.BASIC -> R.string.home_mode_time_attack_basic_description
+        TableScope.EXTENDED -> R.string.home_mode_time_attack_extended_description
+    }
 
 @Composable
 private fun TableMasterySummary(
@@ -652,7 +713,7 @@ private fun TableEntryCard(onClick: () -> Unit) {
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                 )
                 Text(
-                    text = "2~9단 전체를 한눈에 보고 외워요",
+                    text = stringResource(R.string.home_table_entry_description),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.75f),
                 )
@@ -749,7 +810,10 @@ private fun TableScreen(
     onStartPracticeForDan: (Int) -> Unit,
     onExitToHome: () -> Unit,
 ) {
-    val rows = remember(state.tableDan) { GugudanEngine.multiplicationRows(state.tableDan) }
+    val rows =
+        remember(state.tableDan, state.tableScope) {
+            GugudanEngine.multiplicationRows(state.tableDan, state.tableScope.multipliers)
+        }
     val inputModeLabel = if (state.inputMode == InputMode.MULTIPLE_CHOICE) "4지선다" else "직접 입력"
 
     Column(
@@ -789,6 +853,7 @@ private fun TableScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         DanSelector(
+            tables = state.tableScope.tables,
             selectedDan = state.tableDan,
             onSelect = onSelectTableDan,
         )
@@ -849,11 +914,12 @@ private fun TableScreen(
 
 @Composable
 private fun DanSelector(
+    tables: IntRange,
     selectedDan: Int,
     onSelect: (Int) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        TABLE_RANGE.chunked(4).forEach { rowDans ->
+        tables.chunked(4).forEach { rowDans ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -1465,7 +1531,7 @@ private fun PlayScreen(
             ) {
                 Text(
                     text = "${question.left} × ${question.right} = ?",
-                    fontSize = 48.sp,
+                    fontSize = if (question.left > 9 || question.right > 9) 40.sp else 48.sp,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center,
