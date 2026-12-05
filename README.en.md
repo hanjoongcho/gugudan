@@ -11,7 +11,7 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- The latest APK is on [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest). The latest release is [v0.8.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.8.0) and the first release is [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1); every release ships an `app-release.apk` file.
+- The latest APK is on [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest). The latest release is [v0.9.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.9.0) and the first release is [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1); every release ships an `app-release.apk` file.
 - Releases are published as SemVer `v*` tags. Pushing a tag makes GitHub Actions run the unit tests and build a signed release APK, then attach the APK to the GitHub Release automatically.
 - The minimum supported version is Android 8.0 (API 26).
 
@@ -245,7 +245,7 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-The version can be set with `-PversionCode` and `-PversionName`. Without them the build uses the current app version, `versionCode 9` and `versionName v0.8.0`.
+The version can be set with `-PversionCode` and `-PversionName`. Without them the build uses the current app version, `versionCode 9` and `versionName v0.9.0`.
 
 ```bash
 ./gradlew assembleRelease -PversionCode=8 -PversionName=v0.7.0
@@ -256,12 +256,12 @@ The version can be set with `-PversionCode` and `-PversionName`. Without them th
 Pushing a SemVer tag in the `v*` form runs the `.github/workflows/gugudan-release-apk.yml` workflow.
 
 ```bash
-git tag v0.8.0
-git push origin v0.8.0
+git tag v0.9.0
+git push origin v0.9.0
 ```
 
 1. It sets up JDK 17 and the Android SDK (platform 37) and recreates the keystore by decoding the `KEYSTORE_BASE64` secret.
-2. It runs `./gradlew testDebugUnitTest assembleRelease`, using the tag name without `v` as `versionName` (`v0.8.0` → `versionName 0.8.0`).
+2. It runs `./gradlew testDebugUnitTest assembleRelease`, using the tag name without `v` as `versionName` (`v0.9.0` → `versionName 0.9.0`).
 3. It verifies the APK signature with `apksigner`, uploads `app-release.apk` as an artifact, and creates a GitHub Release under the tag name with the APK and auto-generated release notes attached.
 
 To run the workflow by hand, put a tag in the `release_tag` input and it goes through the same steps to create a Release; leave it empty and only the APK artifact is uploaded. The secrets it needs are `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
