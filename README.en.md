@@ -16,7 +16,7 @@ More detail on usage, rules, and internals lives in the [wiki](https://github.co
 | --- | --- |
 | [Game Guide](https://github.com/hanjoongcho/gugudan/wiki/Game-Guide) | Practice ranges, answer input, game modes, the times table, screen-by-screen usage, the wrong-answer notebook, sound and vibration settings |
 | [Scoring, Stars & Ranking](https://github.com/hanjoongcho/gugudan/wiki/Scoring-Stars-and-Ranking) | Score and combo formula, table-mastery star criteria, the 60-second time-attack Hall of Fame, and the fastest 10-question ranking rules |
-| [Architecture & Database](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database) | Package structure and layer rules, manual DI, Room DB v1→v4 tables and migrations, test strategy, build and CI |
+| [Architecture & Database](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database) | Tech stack, repository and package layout with layer rules, manual DI, Room DB v1→v4 tables and migrations, test strategy, build and CI |
 | [Release History](https://github.com/hanjoongcho/gugudan/wiki/Release-History) | Release tags, dates, and highlights |
 
 ## Download
@@ -118,123 +118,15 @@ What follows is a feature summary. Screen-by-screen usage is in the [Game Guide]
 
 ## Tech stack
 
-| Area | Details |
-| --- | --- |
-| Language | Kotlin 2.4.21 |
-| UI | Jetpack Compose (Compose BOM 2026.09.00), Material 3 1.4.0, material-icons-extended 1.7.8 |
-| Architecture | MVVM — one-way state management built on `AndroidViewModel` + `StateFlow`; game rules live in `GugudanEngine` and the notebook and review rules in `WrongAnswerReview` |
-| Build | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
-| SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
-| Package | `me.blog.korn123.gugudan` |
-| Data | Room 2.8.5 (`room-runtime`, `room-ktx`, `room-compiler`) + KSP 2.3.15 — keeps the wrong-answer notebook, per-table mastery, Hall of Fame, and fastest-time records permanently in `gugudan.db` and exports the schema to `app/schemas` (current DB version 4, `MIGRATION_1_2`, `MIGRATION_2_3` and `MIGRATION_3_4`). |
-| Feedback | `SoundPool` (synthesized WAV in `res/raw/sfx_*.wav`) + `VibrationEffect`, with settings in `SharedPreferences` |
-| Tests | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — all under `app/src/test` (JVM), 24 test classes and 4 fake DAOs with 137 `@Test` methods |
-| Localization | Screen text is split 1:1 between `res/values/strings.xml` (Korean) and `res/values-en/strings.xml` (English) and referenced through Compose `stringResource()` and `pluralStringResource()`. |
-| CI | GitHub Actions — runs the tests, builds a signed APK, and publishes the Release on a `v*` tag push |
-| License | GPL-3.0 |
+An MVVM app on Kotlin 2.4.21 and Jetpack Compose (Material 3): the game rules live in `domain`, and every record is kept only on the device, in Room 2.8.5 (DB v4) and `SharedPreferences`. The build uses Android Gradle Plugin 9.4.1, Gradle 9.6.0 and JDK 17 with `compileSdk` 37 / `minSdk` 26, and the JVM unit tests are 24 JUnit and Robolectric classes (137 `@Test` methods).
+
+The full table, covering dependency versions, the DB schema, tests and CI, is in [Architecture & Database › Tech stack](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database#2-tech-stack).
 
 ## Project structure
 
-Below is a folder summary. Per-package roles, layer rules, and the DB tables and migrations are in [Architecture & Database](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database).
+A single `app` module split into `ui` / `domain` / `data` / `model`: pure Kotlin rules in `domain`, Room entities, DAOs and repository implementations in `data`, and Compose screens and the ViewModel in `ui`.
 
-```text
-gugudan/
-├── app/
-│   ├── build.gradle.kts                     # app module setup (SDK, release signing, version, dependencies)
-│   ├── schemas/
-│   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
-│   │       ├── 1.json                       # exported Room schema (migration history)
-│   │       ├── 2.json                       # version that adds the per-table mastery table
-│   │       ├── 3.json                       # version that adds the Hall of Fame table
-│   │       └── 4.json                       # version that adds the fastest-time ranking table
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   ├── java/me/blog/korn123/gugudan/
-│       │   │   ├── GugudanApplication.kt     # manual DI entry point (creates the Room DB, wrong-answer, table-mastery and feedback repositories and players)
-│       │   │   ├── MainActivity.kt           # Compose entry point, ViewModel wiring
-│       │   │   ├── data/
-│       │   │   │   ├── WrongAnswerRepository.kt  # save misses, clear on review, clear all
-│       │   │   │   ├── TableMasteryRepository.kt # per-table best stars and accuracy
-│       │   │   │   ├── HallOfFameRepository.kt   # time-attack submit, top-10 read and clear
-│       │   │   │   ├── HallOfFameNicknameRepository.kt # last nickname storage (SharedPreferences)
-│       │   │   │   ├── SpeedRankingRepository.kt # fastest-time submit, top-10 read and clear
-│       │   │   │   ├── SystemElapsedTimeSource.kt # monotonic clock based on time since boot
-│       │   │   │   ├── feedback/
-│       │   │   │   │   ├── FeedbackPlayer.kt     # plays sound and vibration through SoundPool and VibrationEffect
-│       │   │   │   │   └── FeedbackSettingsRepository.kt # stores the sound and vibration settings (SharedPreferences)
-│       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 4, 1→2, 2→3 and 3→4 migrations)
-│       │   │   │       ├── WrongAnswerDao.kt     # wrong-answer notebook SQL queries
-│       │   │   │       ├── WrongAnswerEntity.kt  # wrong-answer entity (composite key left·right)
-│       │   │   │       ├── TableMasteryDao.kt    # per-table mastery SQL queries
-│       │   │   │       ├── TableMasteryEntity.kt # per-table mastery entity (key dan)
-│       │   │   │       ├── HallOfFameDao.kt      # Hall of Fame ranking queries and top-10 trimming
-│       │   │   │       ├── HallOfFameEntryEntity.kt # Hall of Fame record entity (auto-increment id)
-│       │   │   │       ├── SpeedRankingDao.kt    # fastest-time ranking queries and top-10 trimming
-│       │   │   │       └── SpeedRankingEntryEntity.kt # fastest-time record entity (auto-increment id)
-│       │   │   ├── domain/
-│       │   │   │   ├── GugudanEngine.kt      # question and choice generation, scoring rules
-│       │   │   │   ├── FeedbackRules.kt      # decides correct, miss, combo and new-record feedback
-│       │   │   │   ├── TableMasteryRules.kt  # star thresholds and best-record update rules
-│       │   │   │   ├── HallOfFameRules.kt    # Hall of Fame ranking order, top-10 cutoff, nickname rules
-│       │   │   │   ├── SpeedRankingRules.kt  # perfect-run condition, time formatting, ranking and top-10 rules
-│       │   │   │   ├── SpeedStopwatch.kt     # elapsed-time measurement on a monotonic clock (ElapsedTimeSource)
-│       │   │   │   └── WrongAnswerReview.kt  # review question composition rules (deduplicated, up to 10)
-│       │   │   ├── model/
-│       │   │   │   ├── GugudanModels.kt      # game mode, input mode, screens, UI state
-│       │   │   │   ├── FeedbackSettings.kt   # feedback kinds, sound/vibration settings, playback plan model
-│       │   │   │   ├── TableMastery.kt       # per-table best stars and accuracy model
-│       │   │   │   ├── HallOfFame.kt         # Hall of Fame record, board, and submission models
-│       │   │   │   ├── SpeedRanking.kt       # fastest-time record, board, and submission models
-│       │   │   │   └── WrongAnswerSummary.kt # summary model for the notebook screen
-│       │   │   └── ui/
-│       │   │       ├── GugudanApp.kt         # home / times table / wrong answers / Hall of Fame / play / result screens
-│       │   │       ├── GugudanViewModel.kt   # game flow, timer, best score, notebook and Hall of Fame wiring
-│       │   │       └── theme/Theme.kt        # colours and Material 3 theme
-│       │   └── res/                          # screen text (Korean/English), icons, theme, sound effects (raw/sfx_*.wav)
-│       └── test/java/me/blog/korn123/gugudan/
-│           ├── FakeHallOfFameDao.kt          # fake DAO for Hall of Fame tests
-│           ├── FakeSpeedRankingDao.kt        # fake DAO for fastest-time ranking tests
-│           ├── FakeTableMasteryDao.kt        # fake DAO for per-table mastery tests
-│           ├── FakeWrongAnswerDao.kt         # fake DAO for DAO tests
-│           ├── FeedbackRulesTest.kt          # correct, miss, combo and new-record feedback tests
-│           ├── FeedbackSettingsRepositoryTest.kt # sound and vibration setting storage tests
-│           ├── GugudanDatabaseMigrationTest.kt # version 1→2, 2→3 and 3→4 migration tests
-│           ├── GugudanEngineTest.kt          # question generation and scoring unit tests
-│           ├── HallOfFameNicknameRepositoryTest.kt # last nickname storage and normalization tests
-│           ├── HallOfFameRepositoryTest.kt   # Hall of Fame submit, top-10 retention and board separation tests
-│           ├── HallOfFameRoomTest.kt         # Hall of Fame persistence on Robolectric
-│           ├── HallOfFameRulesTest.kt        # ranking order, top-10 cutoff and nickname rule tests
-│           ├── HallOfFameSessionTest.kt      # Hall of Fame registration eligibility and accuracy tests
-│           ├── MultiplicationTableTest.kt    # times table data tests
-│           ├── SpeedRankingRepositoryTest.kt # fastest-time submit, top-10 retention and board separation tests
-│           ├── SpeedRankingRoomTest.kt       # fastest-time persistence on Robolectric
-│           ├── SpeedRankingRulesTest.kt      # time formatting, 10/10 condition, ordering and top-10 tests
-│           ├── SpeedRankingSessionTest.kt    # timing and registration-eligibility state tests
-│           ├── SpeedStopwatchTest.kt         # monotonic elapsed-time measurement tests
-│           ├── TableMasteryRepositoryTest.kt # best-record update and mapping tests
-│           ├── TableMasteryRoomTest.kt       # per-table mastery persistence on Robolectric
-│           ├── TableMasteryRulesTest.kt      # star thresholds and no-regression rule tests
-│           ├── TableMasterySessionTest.kt    # table-practice completion test
-│           ├── TableScopeTest.kt             # practice range switching and 3-digit keypad tests
-│           ├── WrongAnswerDaoTest.kt         # miss counting, reactivation, review clearing and ordering tests
-│           ├── WrongAnswerRepositoryTest.kt  # entity→summary mapping tests
-│           ├── WrongAnswerReviewTest.kt      # review question composition and session switching tests
-│           └── WrongAnswerRoomTest.kt        # real Room DB persistence on Robolectric
-├── docs/images/                              # README screenshots (home, wrong answers, play, result, Hall of Fame; Korean/English)
-├── gradle/
-│   ├── libs.versions.toml                    # dependency version catalog
-│   └── wrapper/gradle-wrapper.properties
-├── .github/workflows/gugudan-release-apk.yml # release APK build and publish workflow
-├── AGENTS.md                                 # working conventions for AI coding agents
-├── README.md                                 # README (Korean)
-├── README.en.md                              # README (English)
-├── LICENSE                                   # GPL-3.0
-├── build.gradle.kts
-├── settings.gradle.kts
-└── gradlew / gradlew.bat
-```
+The whole folder layout is in [Architecture & Database › Repository layout](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database#3-repository-layout), and the per-package files and layer rules are in [Package structure](https://github.com/hanjoongcho/gugudan/wiki/Architecture-and-Database#4-package-structure).
 
 ## Build and test
 

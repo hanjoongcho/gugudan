@@ -16,7 +16,7 @@
 | --- | --- |
 | [게임 가이드](https://github.com/hanjoongcho/gugudan/wiki/게임-가이드) | 연습 범위, 답 입력 방식, 게임 모드, 구구단 표, 화면별 사용법, 오답 노트, 소리·진동 설정 |
 | [점수·별점·랭킹 규칙](https://github.com/hanjoongcho/gugudan/wiki/점수-별점-및-랭킹-규칙) | 점수·콤보 공식, 단별 정복 별점 기준, 60초 타임어택 명예의 전당과 10문제 최단시간 랭킹 규칙 |
-| [아키텍처 및 DB 스키마](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마) | 패키지 구조와 계층 규칙, 수동 DI, Room DB v1→v4 테이블·마이그레이션, 테스트 전략, 빌드·CI |
+| [아키텍처 및 DB 스키마](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마) | 기술 스택, 저장소·패키지 구조와 계층 규칙, 수동 DI, Room DB v1→v4 테이블·마이그레이션, 테스트 전략, 빌드·CI |
 | [릴리스 히스토리](https://github.com/hanjoongcho/gugudan/wiki/릴리스-히스토리) | 릴리스 태그·날짜·주요 변경사항 |
 
 ## 다운로드
@@ -118,123 +118,15 @@
 
 ## 기술 스택
 
-| 항목 | 내용 |
-| --- | --- |
-| 언어 | Kotlin 2.4.21 |
-| UI | Jetpack Compose (Compose BOM 2026.09.00), Material 3 1.4.0, material-icons-extended 1.7.8 |
-| 아키텍처 | MVVM — `AndroidViewModel` + `StateFlow` 기반 단방향 상태 관리, 게임 규칙은 `GugudanEngine`, 오답 노트·복습 규칙은 `WrongAnswerReview`로 분리 |
-| 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
-| SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
-| 패키지 | `me.blog.korn123.gugudan` |
-| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트·단별 정복·명예의 전당·최단시간 랭킹 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 4, `MIGRATION_1_2`·`MIGRATION_2_3`·`MIGRATION_3_4`). |
-| 피드백 | `SoundPool`(합성 WAV `res/raw/sfx_*.wav`) + `VibrationEffect`, 설정은 `SharedPreferences` |
-| 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM), 테스트 클래스 24개와 Fake DAO 4개에 `@Test` 137개 |
-| 다국어 | 화면 문구는 `res/values/strings.xml`(한국어)·`res/values-en/strings.xml`(영어)에 1:1로 분리하고 Compose `stringResource()`·`pluralStringResource()`로 참조합니다. |
-| CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
-| 라이선스 | GPL-3.0 |
+Kotlin 2.4.21과 Jetpack Compose(Material 3) 기반의 MVVM 앱입니다. 게임 규칙은 `domain`에 두고, 모든 기록은 기기 안 Room 2.8.5(DB v4)와 `SharedPreferences`에만 저장합니다. 빌드는 Android Gradle Plugin 9.4.1·Gradle 9.6.0·JDK 17에 `compileSdk` 37 / `minSdk` 26이고, 테스트는 JUnit·Robolectric 기반 JVM 단위 테스트 24개 클래스(`@Test` 137개)입니다.
+
+의존성 버전과 DB 스키마·테스트·CI까지 담은 전체 표는 [아키텍처 및 DB 스키마 › 기술 스택](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#2-기술-스택)에 있습니다.
 
 ## 프로젝트 구조
 
-아래는 폴더 요약입니다. 패키지별 역할과 계층 규칙, DB 테이블·마이그레이션은 [아키텍처 및 DB 스키마](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마)에 정리해 두었습니다.
+`app` 단일 모듈을 `ui` / `domain` / `data` / `model` 네 패키지로 나눴습니다. 순수 Kotlin 규칙은 `domain`, Room Entity·DAO와 Repository 구현은 `data`, Compose 화면과 ViewModel은 `ui`에 있습니다.
 
-```text
-gugudan/
-├── app/
-│   ├── build.gradle.kts                     # 앱 모듈 설정 (SDK, 릴리스 서명, 버전, 의존성)
-│   ├── schemas/
-│   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
-│   │       ├── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
-│   │       ├── 2.json                       # 단별 정복 테이블 추가 버전
-│   │       ├── 3.json                       # 명예의 전당 테이블 추가 버전
-│   │       └── 4.json                       # 10문제 최단시간 랭킹 테이블 추가 버전
-│   └── src/
-│       ├── main/
-│       │   ├── AndroidManifest.xml
-│       │   ├── java/me/blog/korn123/gugudan/
-│       │   │   ├── GugudanApplication.kt     # 수동 DI 진입점 (Room DB·오답 노트·단별 정복·피드백 Repository와 플레이어 생성)
-│       │   │   ├── MainActivity.kt           # Compose 진입점, ViewModel 연결
-│       │   │   ├── data/
-│       │   │   │   ├── WrongAnswerRepository.kt  # 오답 저장·복습 해제·전체 비우기
-│       │   │   │   ├── TableMasteryRepository.kt # 단별 최고 별점·정확도 기록
-│       │   │   │   ├── HallOfFameRepository.kt   # 60초 타임어택 기록 등록·Top 10 조회·초기화
-│       │   │   │   ├── HallOfFameNicknameRepository.kt # 최근 등록 닉네임 저장 (SharedPreferences)
-│       │   │   │   ├── SpeedRankingRepository.kt # 10문제 최단시간 기록 등록·Top 10 조회·초기화
-│       │   │   │   ├── SystemElapsedTimeSource.kt # 부팅 후 흐른 시간 기반 단조 시계
-│       │   │   │   ├── feedback/
-│       │   │   │   │   ├── FeedbackPlayer.kt     # SoundPool·VibrationEffect로 소리·진동 재생
-│       │   │   │   │   └── FeedbackSettingsRepository.kt # 소리·진동 설정 저장 (SharedPreferences)
-│       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 4, 1→2·2→3·3→4 마이그레이션)
-│       │   │   │       ├── WrongAnswerDao.kt     # 오답 노트 SQL 쿼리
-│       │   │   │       ├── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
-│       │   │   │       ├── TableMasteryDao.kt    # 단별 정복 기록 SQL 쿼리
-│       │   │   │       ├── TableMasteryEntity.kt # 단별 정복 엔티티 (키 dan)
-│       │   │   │       ├── HallOfFameDao.kt      # 명예의 전당 순위 조회·Top 10 유지 SQL
-│       │   │   │       ├── HallOfFameEntryEntity.kt # 명예의 전당 기록 엔티티 (자동 증가 id)
-│       │   │   │       ├── SpeedRankingDao.kt    # 최단시간 순위 조회·Top 10 유지 SQL
-│       │   │   │       └── SpeedRankingEntryEntity.kt # 최단시간 기록 엔티티 (자동 증가 id)
-│       │   │   ├── domain/
-│       │   │   │   ├── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
-│       │   │   │   ├── FeedbackRules.kt      # 정답·오답·콤보·신기록 피드백 판정 규칙
-│       │   │   │   ├── TableMasteryRules.kt  # 단별 별점 기준·최고 기록 갱신 규칙
-│       │   │   │   ├── HallOfFameRules.kt    # 명예의 전당 순위 정렬·Top 10 컷오프·닉네임 규칙
-│       │   │   │   ├── SpeedRankingRules.kt  # 최단시간 만점 조건·소요 시간 포맷·순위 정렬·Top 10 규칙
-│       │   │   │   ├── SpeedStopwatch.kt     # 단조 시계(ElapsedTimeSource) 기반 소요 시간 측정
-│       │   │   │   └── WrongAnswerReview.kt  # 복습 문제 구성 규칙 (중복 제거·최대 10문제)
-│       │   │   ├── model/
-│       │   │   │   ├── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
-│       │   │   │   ├── FeedbackSettings.kt   # 피드백 종류·소리/진동 설정·재생 계획 모델
-│       │   │   │   ├── TableMastery.kt       # 단별 최고 별점·정확도 모델
-│       │   │   │   ├── HallOfFame.kt         # 명예의 전당 기록·조합·등록 결과 모델
-│       │   │   │   ├── SpeedRanking.kt       # 최단시간 기록·조합·등록 결과 모델
-│       │   │   │   └── WrongAnswerSummary.kt # 오답 노트 화면용 요약 모델
-│       │   │   └── ui/
-│       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 명예의 전당 / 플레이 / 결과 화면
-│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수·오답 노트·명예의 전당 연동
-│       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
-│       │   └── res/                          # 화면 문구(한/영), 아이콘, 테마, 효과음(raw/sfx_*.wav)
-│       └── test/java/me/blog/korn123/gugudan/
-│           ├── FakeHallOfFameDao.kt          # 명예의 전당 DAO 테스트용 페이크 구현
-│           ├── FakeSpeedRankingDao.kt        # 최단시간 랭킹 DAO 테스트용 페이크 구현
-│           ├── FakeTableMasteryDao.kt        # 단별 정복 DAO 테스트용 페이크 구현
-│           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현
-│           ├── FeedbackRulesTest.kt          # 정답·오답·콤보·신기록 피드백 판정 테스트
-│           ├── FeedbackSettingsRepositoryTest.kt # 소리·진동 설정 저장·유지 테스트
-│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2·2→3·3→4 마이그레이션 테스트
-│           ├── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
-│           ├── HallOfFameNicknameRepositoryTest.kt # 최근 닉네임 저장·정규화 테스트
-│           ├── HallOfFameRepositoryTest.kt   # 명예의 전당 등록·Top 10 유지·조합 분리 테스트
-│           ├── HallOfFameRoomTest.kt         # Robolectric 위 명예의 전당 영속성 테스트
-│           ├── HallOfFameRulesTest.kt        # 순위 정렬·Top 10 컷오프·닉네임 규칙 테스트
-│           ├── HallOfFameSessionTest.kt      # 명예의 전당 등록 가능 조건·정확도 계산 테스트
-│           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
-│           ├── SpeedRankingRepositoryTest.kt # 최단시간 등록·Top 10 유지·조합 분리 테스트
-│           ├── SpeedRankingRoomTest.kt       # Robolectric 위 최단시간 영속성 테스트
-│           ├── SpeedRankingRulesTest.kt      # 소요 시간 포맷·10/10 만점 조건·정렬·Top 10 테스트
-│           ├── SpeedRankingSessionTest.kt    # 최단시간 측정·등록 가능 상태 판정 테스트
-│           ├── SpeedStopwatchTest.kt         # 단조 시계 기반 소요 시간 측정 테스트
-│           ├── TableMasteryRepositoryTest.kt # 단별 최고 기록 갱신·매핑 테스트
-│           ├── TableMasteryRoomTest.kt       # Robolectric 위 단별 정복 영속성 테스트
-│           ├── TableMasteryRulesTest.kt      # 별점 기준·퇴행 방지 규칙 테스트
-│           ├── TableMasterySessionTest.kt    # 단별 연습 완료 판정 테스트
-│           ├── TableScopeTest.kt             # 연습 범위 전환·키패드 3자리 테스트
-│           ├── WrongAnswerDaoTest.kt         # 오답 누적·재활성화·복습 해제·정렬 테스트
-│           ├── WrongAnswerRepositoryTest.kt  # Entity→Summary 매핑 테스트
-│           ├── WrongAnswerReviewTest.kt      # 복습 문제 구성·세션 전환 테스트
-│           └── WrongAnswerRoomTest.kt        # Robolectric 위 실제 Room DB 영속성 테스트
-├── docs/images/                              # README 스크린샷 (홈·오답 노트·플레이·결과·명예의 전당, 한국어/영어)
-├── gradle/
-│   ├── libs.versions.toml                    # 의존성 버전 카탈로그
-│   └── wrapper/gradle-wrapper.properties
-├── .github/workflows/gugudan-release-apk.yml # 릴리스 APK 빌드·배포 워크플로
-├── AGENTS.md                                 # AI 코딩 에이전트용 작업 컨벤션
-├── README.md                                 # README (한국어)
-├── README.en.md                              # README (English)
-├── LICENSE                                   # GPL-3.0
-├── build.gradle.kts
-├── settings.gradle.kts
-└── gradlew / gradlew.bat
-```
+폴더 전체 구성은 [아키텍처 및 DB 스키마 › 저장소 구조](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#3-저장소-구조), 패키지별 파일과 계층 규칙은 [패키지 구조](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#4-패키지-구조)에 정리해 두었습니다.
 
 ## 빌드 및 테스트
 
