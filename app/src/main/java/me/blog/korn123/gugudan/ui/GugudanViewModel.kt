@@ -4,18 +4,24 @@ import android.app.Application
 import android.content.Context
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.blog.korn123.gugudan.GugudanApplication
+import me.blog.korn123.gugudan.data.DefaultHallOfFameNicknameRepository
+import me.blog.korn123.gugudan.data.DefaultHallOfFameRepository
 import me.blog.korn123.gugudan.data.DefaultTableMasteryRepository
 import me.blog.korn123.gugudan.data.DefaultWrongAnswerRepository
+import me.blog.korn123.gugudan.data.HallOfFameNicknameRepository
+import me.blog.korn123.gugudan.data.HallOfFameRepository
 import me.blog.korn123.gugudan.data.TableMasteryRepository
 import me.blog.korn123.gugudan.data.WrongAnswerRepository
 import me.blog.korn123.gugudan.data.feedback.DefaultFeedbackSettingsRepository
@@ -25,6 +31,7 @@ import me.blog.korn123.gugudan.data.feedback.SoundHapticFeedbackPlayer
 import me.blog.korn123.gugudan.data.local.GugudanDatabase
 import me.blog.korn123.gugudan.domain.FeedbackRules
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.domain.HallOfFameRules
 import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
@@ -32,6 +39,8 @@ import me.blog.korn123.gugudan.model.FeedbackCue
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
+import me.blog.korn123.gugudan.model.HallOfFameBoard
+import me.blog.korn123.gugudan.model.HallOfFameEntry
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.TableScope
@@ -44,10 +53,13 @@ import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
 import me.blog.korn123.gugudan.model.withTableScope
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class GugudanViewModel @JvmOverloads constructor(
     application: Application,
     private val wrongAnswerRepository: WrongAnswerRepository = application.defaultWrongAnswerRepository(),
     private val tableMasteryRepository: TableMasteryRepository = application.defaultTableMasteryRepository(),
+    private val hallOfFameRepository: HallOfFameRepository = application.defaultHallOfFameRepository(),
+    private val hallOfFameNicknameRepository: HallOfFameNicknameRepository = application.defaultHallOfFameNicknameRepository(),
     private val feedbackSettingsRepository: FeedbackSettingsRepository = application.defaultFeedbackSettingsRepository(),
     private val feedbackPlayer: FeedbackPlayer = application.defaultFeedbackPlayer(),
 ) : AndroidViewModel(application) {
@@ -58,9 +70,14 @@ class GugudanViewModel @JvmOverloads constructor(
             GugudanUiState(
                 bestTimeAttackScore = prefs.getInt(KEY_BEST_TIME_ATTACK, 0),
                 feedbackSettings = feedbackSettingsRepository.load(),
+                nicknameInput = hallOfFameNicknameRepository.load(),
             ),
         )
     val uiState: StateFlow<GugudanUiState> = _uiState.asStateFlow()
+
+    /** 명예의 전당 화면에서 지금 보고 있는 조합(연습 범위 × 답 입력 방식)입니다. */
+    private val hallOfFameBoard =
+        MutableStateFlow(HallOfFameBoard(TableScope.BASIC, InputMode.MULTIPLE_CHOICE))
 
     init {
         // 저장된 단별 정복 기록을 화면 상태에 반영합니다(단일 진실 공급원은 _uiState).
@@ -69,6 +86,15 @@ class GugudanViewModel @JvmOverloads constructor(
                 val byDan = masteries.associateBy { it.dan }
                 _uiState.update { state -> state.copy(tableMasteries = byDan) }
             }
+        }
+
+        // 화면에서 고른 조합의 명예의 전당 Top 10을 따라갑니다.
+        viewModelScope.launch {
+            hallOfFameBoard
+                .flatMapLatest { board -> hallOfFameRepository.observeTop(board) }
+                .collect { entries ->
+                    _uiState.update { state -> state.copy(hallOfFameEntries = entries) }
+                }
         }
     }
 
@@ -181,6 +207,86 @@ class GugudanViewModel @JvmOverloads constructor(
         }
     }
 
+    /** 홈에서 명예의 전당 화면을 엽니다. 처음에는 홈에서 고른 범위·입력 방식의 Top 10을 보여 줍니다. */
+    fun openHallOfFame() {
+        timerJob?.cancel()
+        advanceJob?.cancel()
+        val board = HallOfFameBoard(tableScope = _uiState.value.tableScope, inputMode = _uiState.value.inputMode)
+        hallOfFameBoard.value = board
+        _uiState.update { state ->
+            state.copy(
+                screen = Screen.HallOfFame,
+                feedback = null,
+                keypadInput = "",
+                hallOfFameBoard = board,
+            )
+        }
+    }
+
+    /** 명예의 전당 화면에서 연습 범위 필터를 바꿉니다. */
+    fun selectHallOfFameScope(scope: TableScope) {
+        selectHallOfFameBoard(hallOfFameBoard.value.copy(tableScope = scope))
+    }
+
+    /** 명예의 전당 화면에서 답 입력 방식 필터를 바꿉니다. */
+    fun selectHallOfFameInputMode(mode: InputMode) {
+        selectHallOfFameBoard(hallOfFameBoard.value.copy(inputMode = mode))
+    }
+
+    private fun selectHallOfFameBoard(board: HallOfFameBoard) {
+        if (board == hallOfFameBoard.value) return
+        hallOfFameBoard.value = board
+        _uiState.update { state -> state.copy(hallOfFameBoard = board) }
+    }
+
+    /** 결과 화면의 닉네임 입력을 반영합니다(최대 길이까지만). */
+    fun updateHallOfFameNickname(nickname: String) {
+        val limited = nickname.take(HallOfFameRules.NICKNAME_MAX_LENGTH)
+        _uiState.update { state -> state.copy(nicknameInput = limited) }
+    }
+
+    /**
+     * 60초 타임어택 결과를 명예의 전당에 한 번 등록합니다.
+     * 등록 뒤에는 최근 닉네임을 SharedPreferences에 남기고, 화면은 순위를 보여 줍니다.
+     */
+    fun submitHallOfFame() {
+        val state = _uiState.value
+        if (!state.canRegisterHallOfFame || state.isRegisteringHallOfFame) return
+        val nickname = HallOfFameRules.normalizeNickname(state.nicknameInput) ?: return
+
+        _uiState.update { it.copy(isRegisteringHallOfFame = true) }
+        viewModelScope.launch {
+            val submission =
+                hallOfFameRepository.submit(
+                    HallOfFameEntry(
+                        nickname = nickname,
+                        score = state.score,
+                        accuracy = state.accuracyPercent,
+                        maxCombo = state.maxCombo,
+                        achievedAt = System.currentTimeMillis(),
+                        tableScope = state.tableScope,
+                        inputMode = state.inputMode,
+                    ),
+                )
+            hallOfFameNicknameRepository.save(nickname)
+            _uiState.update {
+                it.copy(
+                    hallOfFameSubmission = submission,
+                    nicknameInput = nickname,
+                    isRegisteringHallOfFame = false,
+                )
+            }
+        }
+    }
+
+    /** 지금 화면에서 고른 조합의 명예의 전당 기록을 모두 지웁니다. */
+    fun clearHallOfFame() {
+        val board = _uiState.value.hallOfFameBoard
+        viewModelScope.launch {
+            hallOfFameRepository.clear(board)
+        }
+    }
+
     fun selectTableDan(dan: Int) {
         if (dan !in _uiState.value.tableScope.tables) return
         _uiState.update { state ->
@@ -257,6 +363,8 @@ class GugudanViewModel @JvmOverloads constructor(
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 lastMasteryResult = null,
+                hallOfFameSubmission = null,
+                isRegisteringHallOfFame = false,
             )
         }
 
@@ -559,6 +667,14 @@ private fun Application.defaultWrongAnswerRepository(): WrongAnswerRepository =
 private fun Application.defaultTableMasteryRepository(): TableMasteryRepository =
     (this as? GugudanApplication)?.tableMasteryRepository
         ?: DefaultTableMasteryRepository(GugudanDatabase.getInstance(this).tableMasteryDao())
+
+private fun Application.defaultHallOfFameRepository(): HallOfFameRepository =
+    (this as? GugudanApplication)?.hallOfFameRepository
+        ?: DefaultHallOfFameRepository(GugudanDatabase.getInstance(this).hallOfFameDao())
+
+private fun Application.defaultHallOfFameNicknameRepository(): HallOfFameNicknameRepository =
+    (this as? GugudanApplication)?.hallOfFameNicknameRepository
+        ?: DefaultHallOfFameNicknameRepository(this)
 
 private fun Application.defaultFeedbackSettingsRepository(): FeedbackSettingsRepository =
     (this as? GugudanApplication)?.feedbackSettingsRepository

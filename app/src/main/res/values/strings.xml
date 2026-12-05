@@ -107,6 +107,27 @@
     <string name="result_mastery_new_best">최고 기록 갱신!</string>
     <string name="result_mastery_total">모은 별 %1$d / %2$d</string>
 
+    <!-- 명예의 전당 -->
+    <string name="hall_of_fame_title">명예의 전당</string>
+    <string name="hall_of_fame_description">60초 타임어택 Top 10을 연습 범위와 답 입력 방식별로 비교해요.</string>
+    <string name="hall_of_fame_home_description">타임어택 Top 10을 범위·입력 방식별로 비교해요</string>
+    <string name="hall_of_fame_empty_title">아직 등록된 기록이 없어요</string>
+    <string name="hall_of_fame_empty_description">60초 타임어택에서 점수를 남기면 순위가 여기에 쌓여요.</string>
+    <string name="hall_of_fame_clear_all">기록 전체 지우기</string>
+    <string name="hall_of_fame_clear_dialog_title">이 조합의 기록을 지울까요?</string>
+    <string name="hall_of_fame_clear_dialog_message">지금 고른 범위와 답 입력 방식의 Top 10이 모두 사라지고 되돌릴 수 없어요.</string>
+    <string name="hall_of_fame_clear_confirm">지우기</string>
+    <string name="hall_of_fame_entry_detail">정확도 %1$d%% · 최대 콤보 %2$d</string>
+    <string name="hall_of_fame_score_value">%1$d점</string>
+    <string name="hall_of_fame_register_title">명예의 전당 등록</string>
+    <string name="hall_of_fame_register_description">이번 점수를 남겨 보세요. 최근 닉네임은 다음번에 미리 채워 드려요.</string>
+    <string name="hall_of_fame_nickname_label">닉네임</string>
+    <string name="hall_of_fame_nickname_placeholder">닉네임을 입력하세요</string>
+    <string name="hall_of_fame_register_action">등록하기</string>
+    <string name="hall_of_fame_registered_rank">%1$s · %2$d위 등록 완료</string>
+    <string name="hall_of_fame_registered_outside">이번 점수 %1$d점은 Top 10에 들지 못했어요</string>
+    <string name="hall_of_fame_view_action">명예의 전당 보기</string>
+
     <!-- 소리 · 진동 피드백 -->
     <string name="feedback_sound_on_description">소리 켜짐, 탭하여 끄기</string>
     <string name="feedback_sound_off_description">소리 꺼짐, 탭하여 켜기</string>

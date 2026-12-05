@@ -110,6 +110,27 @@
     <string name="result_mastery_new_best">New best record!</string>
     <string name="result_mastery_total">Stars earned %1$d / %2$d</string>
 
+    <!-- Hall of Fame -->
+    <string name="hall_of_fame_title">Hall of Fame</string>
+    <string name="hall_of_fame_description">Compare the 60-second time-attack top 10 by practice range and answer input.</string>
+    <string name="hall_of_fame_home_description">Compare time-attack top 10s by range and answer input</string>
+    <string name="hall_of_fame_empty_title">No records yet</string>
+    <string name="hall_of_fame_empty_description">Leave a 60-second time-attack score and it will land here.</string>
+    <string name="hall_of_fame_clear_all">Clear all records</string>
+    <string name="hall_of_fame_clear_dialog_title">Clear the records for this board?</string>
+    <string name="hall_of_fame_clear_dialog_message">The top 10 for the selected range and answer input will be deleted and cannot be restored.</string>
+    <string name="hall_of_fame_clear_confirm">Clear</string>
+    <string name="hall_of_fame_entry_detail">Accuracy %1$d%% · Max combo %2$d</string>
+    <string name="hall_of_fame_score_value">%1$d pts</string>
+    <string name="hall_of_fame_register_title">Hall of Fame entry</string>
+    <string name="hall_of_fame_register_description">Save this score. Your last nickname is filled in next time.</string>
+    <string name="hall_of_fame_nickname_label">Nickname</string>
+    <string name="hall_of_fame_nickname_placeholder">Enter a nickname</string>
+    <string name="hall_of_fame_register_action">Register</string>
+    <string name="hall_of_fame_registered_rank">%1$s · ranked #%2$d</string>
+    <string name="hall_of_fame_registered_outside">A score of %1$d did not make the top 10</string>
+    <string name="hall_of_fame_view_action">View hall of fame</string>
+
     <!-- Sound · vibration feedback -->
     <string name="feedback_sound_on_description">Sound on, tap to mute</string>
     <string name="feedback_sound_off_description">Sound off, tap to unmute</string>
