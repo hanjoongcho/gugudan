@@ -1,6 +1,7 @@
 package me.blog.korn123.gugudan.domain
 
 import me.blog.korn123.gugudan.model.Question
+import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import kotlin.random.Random
 
@@ -38,6 +39,7 @@ fun buildReviewQuestions(
                     left = wrongAnswer.left,
                     right = wrongAnswer.right,
                     answer = answer,
+                    answerBounds = 2..maxOf(answer, TableScope.ofTable(wrongAnswer.left).maxAnswer),
                     random = random,
                 ),
             )

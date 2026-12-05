@@ -2,6 +2,17 @@
 <resources>
     <string name="app_name">Gugudan Game</string>
 
+    <!-- Practice range · home -->
+    <string name="home_subtitle">Master 2~9 and take on 10~19!</string>
+    <string name="home_table_scope_title">Practice range</string>
+    <string name="home_table_scope_basic">2~9</string>
+    <string name="home_table_scope_extended">10~19</string>
+    <string name="home_table_entry_description">See every table from 2 to 19 at a glance</string>
+    <string name="home_mode_random_basic_description">10 random questions from the 2~9 tables</string>
+    <string name="home_mode_random_extended_description">10 random questions from the 10~19 tables</string>
+    <string name="home_mode_time_attack_basic_description">Score as high as you can in 60 seconds from the 2~9 tables</string>
+    <string name="home_mode_time_attack_extended_description">Score as high as you can in 60 seconds from the 10~19 tables</string>
+
     <!-- Per-table mastery stars -->
     <string name="home_mastery_title">Table stars</string>
     <string name="home_mastery_count">%1$d / %2$d</string>

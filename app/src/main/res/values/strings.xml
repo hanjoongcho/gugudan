@@ -2,6 +2,17 @@
 <resources>
     <string name="app_name">구구단 게임</string>
 
+    <!-- 연습 범위 · 홈 -->
+    <string name="home_subtitle">2~9단을 익히고 10~19단까지 도전해 보아요!</string>
+    <string name="home_table_scope_title">연습 범위</string>
+    <string name="home_table_scope_basic">2~9단</string>
+    <string name="home_table_scope_extended">10~19단</string>
+    <string name="home_table_entry_description">2~19단 전체를 한눈에 보고 외워요</string>
+    <string name="home_mode_random_basic_description">2~9단 전체에서 무작위 10문제</string>
+    <string name="home_mode_random_extended_description">10~19단 전체에서 무작위 10문제</string>
+    <string name="home_mode_time_attack_basic_description">2~9단에서 제한 시간 안에 연속 콤보로 최고 점수 도전</string>
+    <string name="home_mode_time_attack_extended_description">10~19단에서 제한 시간 안에 연속 콤보로 최고 점수 도전</string>
+
     <!-- 단별 정복 · 별점 -->
     <string name="home_mastery_title">단별 정복 별</string>
     <string name="home_mastery_count">%1$d / %2$d</string>

@@ -1,10 +1,25 @@
 package me.blog.korn123.gugudan.model
 
-/** 학습할 수 있는 단의 범위(2단~9단). */
+/** 기본 학습 범위의 단(2단~9단). 단별 정복 별점도 이 범위만 대상으로 합니다. */
 val TABLE_RANGE: IntRange = 2..9
 
-/** 학습표에 표시하는 곱하는 수의 범위(×1~×9). */
+/** 확장 도전 범위의 단(10단~19단). */
+val EXTENDED_TABLE_RANGE: IntRange = 10..19
+
+/** 기본 학습 범위에서 곱하는 수의 범위(×1~×9). */
 val MULTIPLIER_RANGE: IntRange = 1..9
+
+/** 확장 도전 범위에서 곱하는 수의 범위(×1~×19). */
+val EXTENDED_MULTIPLIER_RANGE: IntRange = 1..19
+
+/** 기본·확장 범위를 합친 전체 단의 범위(2단~19단). */
+val ALL_TABLE_RANGE: IntRange = TABLE_RANGE.first..EXTENDED_TABLE_RANGE.last
+
+/** 이 앱의 문제에서 나올 수 있는 가장 큰 정답(`19 × 19 = 361`)입니다. */
+val MAX_TABLE_ANSWER: Int = EXTENDED_TABLE_RANGE.last * EXTENDED_MULTIPLIER_RANGE.last
+
+/** 직접 입력 키패드로 입력할 수 있는 최대 자릿수(`361` 대응). */
+const val KEYPAD_MAX_DIGITS: Int = 3
 
 enum class GameMode {
     STAGE_PRACTICE,
@@ -15,6 +30,32 @@ enum class GameMode {
 enum class InputMode {
     MULTIPLE_CHOICE,
     KEYPAD,
+}
+
+/**
+ * 홈에서 고르는 단의 범위입니다.
+ *
+ * 기본 범위는 2~9단을 ×1~×9까지, 확장 범위는 10~19단을 ×1~×19까지 연습합니다.
+ * 단별 정복 별점(`table_mastery`)은 기본 범위에만 매기므로 DB 스키마는 그대로입니다.
+ */
+enum class TableScope(
+    val tables: IntRange,
+    val multipliers: IntRange,
+) {
+    BASIC(TABLE_RANGE, MULTIPLIER_RANGE),
+    EXTENDED(EXTENDED_TABLE_RANGE, EXTENDED_MULTIPLIER_RANGE),
+    ;
+
+    /** 이 범위에서 나올 수 있는 가장 큰 정답입니다. */
+    val maxAnswer: Int get() = tables.last * multipliers.last
+
+    /** 단별 정복 별점을 매기는 범위인지 여부입니다(2~9단만 해당). */
+    val tracksMastery: Boolean get() = this == BASIC
+
+    companion object {
+        /** 그 단이 속한 범위를 돌려줍니다(2~9단은 기본, 10~19단은 확장). */
+        fun ofTable(dan: Int): TableScope = if (dan in EXTENDED_TABLE_RANGE) EXTENDED else BASIC
+    }
 }
 
 data class Question(
@@ -62,6 +103,7 @@ data class GugudanUiState(
     val screen: Screen = Screen.Home,
     val gameMode: GameMode = GameMode.STAGE_PRACTICE,
     val inputMode: InputMode = InputMode.MULTIPLE_CHOICE,
+    val tableScope: TableScope = TableScope.BASIC,
     val selectedTables: Set<Int> = setOf(2, 3, 4, 5, 6, 7, 8, 9),
     val currentQuestion: Question? = null,
     val questionIndex: Int = 0,
@@ -88,6 +130,9 @@ data class GugudanUiState(
 
     /** 2~9단에서 지금까지 모은 별의 합계입니다. */
     val totalMasteryStars: Int get() = TABLE_RANGE.sumOf { tableMasteries[it]?.bestStars ?: 0 }
+
+    /** 지금 고른 범위에서 별점(단별 정복)을 매기는지 여부입니다. */
+    val tracksTableMastery: Boolean get() = tableScope.tracksMastery
 }
 
 /**
@@ -112,7 +157,7 @@ fun GugudanUiState.startPracticeForDan(
     firstQuestion: Question,
     totalQuestions: Int,
 ): GugudanUiState {
-    val target = dan.coerceIn(TABLE_RANGE.first, TABLE_RANGE.last)
+    val target = dan.coerceIn(tableScope.tables.first, tableScope.tables.last)
     return copy(
         screen = Screen.Play,
         gameMode = GameMode.STAGE_PRACTICE,
@@ -160,3 +205,35 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         lastMasteryResult = null,
     )
 }
+
+/**
+ * 홈에서 단의 범위(2~9단 / 10~19단)를 바꿉니다.
+ *
+ * 범위를 바꾸면 그 범위의 모든 단을 선택한 상태로 시작하고, 학습표에서 보던 단이
+ * 새 범위에 없으면 그 범위의 첫 단으로 옮깁니다.
+ */
+fun GugudanUiState.withTableScope(scope: TableScope): GugudanUiState {
+    if (scope == tableScope) return this
+    val tables = scope.tables
+    return copy(
+        tableScope = scope,
+        selectedTables = tables.toSet(),
+        tableDan = if (tableDan in tables) tableDan else tables.first,
+        highlightedMultiplier = null,
+    )
+}
+
+/** 직접 입력 키패드에 숫자 한 자리를 덧붙입니다. 최대 [KEYPAD_MAX_DIGITS]자리까지 받습니다. */
+fun GugudanUiState.appendKeypadDigit(digit: Int): GugudanUiState {
+    if (digit !in 0..9) return this
+    if (keypadInput.length >= KEYPAD_MAX_DIGITS) return this
+    if (keypadInput.isEmpty() && digit == 0) return this
+    return copy(keypadInput = keypadInput + digit.toString())
+}
+
+/** 직접 입력 키패드에서 마지막 한 자리를 지웁니다. */
+fun GugudanUiState.removeKeypadDigit(): GugudanUiState =
+    if (keypadInput.isEmpty()) this else copy(keypadInput = keypadInput.dropLast(1))
+
+/** 지금 입력한 키패드 숫자를 정답 후보 값으로 읽습니다(비어 있으면 null). */
+fun GugudanUiState.keypadAnswerValue(): Int? = keypadInput.toIntOrNull()

@@ -1,6 +1,9 @@
 package me.blog.korn123.gugudan
 
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.model.EXTENDED_MULTIPLIER_RANGE
+import me.blog.korn123.gugudan.model.EXTENDED_TABLE_RANGE
+import me.blog.korn123.gugudan.model.MAX_TABLE_ANSWER
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -18,6 +21,77 @@ class GugudanEngineTest {
             assertEquals(4, question.choices.toSet().size)
             assertTrue(question.choices.contains(question.answer))
         }
+    }
+
+    @Test
+    fun generateQuestion_extendedTablesUseTenToNineteenAndThreeDigitAnswers() {
+        val random = Random(2024)
+        repeat(200) {
+            val question =
+                GugudanEngine.generateQuestion(
+                    tables = EXTENDED_TABLE_RANGE.toSet(),
+                    multipliers = EXTENDED_MULTIPLIER_RANGE,
+                    random = random,
+                )
+            assertTrue("확장 범위의 단: ${question.left}", question.left in 10..19)
+            assertTrue("확장 범위의 곱하는 수: ${question.right}", question.right in 1..19)
+            assertTrue("확장 범위의 정답: ${question.answer}", question.answer in 10..361)
+            assertEquals(4, question.choices.size)
+            assertEquals(4, question.choices.toSet().size)
+            assertTrue(question.choices.contains(question.answer))
+            assertTrue(
+                "보기는 모두 2~361 범위: ${question.choices}",
+                question.choices.all { it in 2..MAX_TABLE_ANSWER },
+            )
+        }
+    }
+
+    @Test
+    fun generateChoices_supportsThreeDigitAnswersUpTo361() {
+        val random = Random(5)
+        val cases =
+            listOf(
+                19 to 19,
+                19 to 1,
+                10 to 1,
+                13 to 7,
+                11 to 17,
+            )
+        cases.forEach { (left, right) ->
+            val answer = left * right
+            repeat(20) {
+                val choices =
+                    GugudanEngine.generateChoices(
+                        left = left,
+                        right = right,
+                        answer = answer,
+                        answerBounds = 2..MAX_TABLE_ANSWER,
+                        random = random,
+                    )
+                assertEquals("$left × $right", 4, choices.size)
+                assertEquals("$left × $right 보기 중복", 4, choices.toSet().size)
+                assertTrue("$left × $right 정답 포함: $choices", choices.contains(answer))
+                assertTrue("$left × $right 범위: $choices", choices.all { it in 2..MAX_TABLE_ANSWER })
+            }
+        }
+        assertEquals(361, MAX_TABLE_ANSWER)
+    }
+
+    @Test
+    fun generateChoices_keepsChoiceCountNearAnswerBounds() {
+        val random = Random(9)
+        val choices =
+            GugudanEngine.generateChoices(
+                left = 2,
+                right = 1,
+                answer = 2,
+                answerBounds = 2..81,
+                random = random,
+            )
+        assertEquals(4, choices.size)
+        assertEquals(4, choices.toSet().size)
+        assertTrue(choices.contains(2))
+        assertTrue(choices.all { it in 2..81 })
     }
 
     @Test
