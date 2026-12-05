@@ -88,6 +88,8 @@ sealed interface Screen {
 
     data object WrongAnswers : Screen
 
+    data object HallOfFame : Screen
+
     data object Play : Screen
 
     data object Result : Screen
@@ -124,9 +126,20 @@ data class GugudanUiState(
     val tableMasteries: Map<Int, TableMastery> = emptyMap(),
     val lastMasteryResult: TableMasteryUpdate? = null,
     val feedbackSettings: FeedbackSettings = FeedbackSettings(),
+    val hallOfFameBoard: HallOfFameBoard = HallOfFameBoard(TableScope.BASIC, InputMode.MULTIPLE_CHOICE),
+    val hallOfFameEntries: List<HallOfFameEntry> = emptyList(),
+    val nicknameInput: String = "",
+    val hallOfFameSubmission: HallOfFameSubmission? = null,
+    val isRegisteringHallOfFame: Boolean = false,
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
+
+    /** 이번 판의 정확도(%)입니다. 푼 문제가 없으면 0입니다. */
+    val accuracyPercent: Int get() = if (records.isEmpty()) 0 else (correctCount.toLong() * 100 / records.size).toInt()
+
+    /** 결과 화면에서 명예의 전당 등록 입력 폼을 보여 줄 수 있는 상태인지 여부입니다. */
+    val canRegisterHallOfFame: Boolean get() = screen == Screen.Result && gameMode == GameMode.TIME_ATTACK && !isReviewSession && score > 0 && hallOfFameSubmission == null
 
     /** 2~9단에서 지금까지 모은 별의 합계입니다. */
     val totalMasteryStars: Int get() = TABLE_RANGE.sumOf { tableMasteries[it]?.bestStars ?: 0 }
@@ -178,6 +191,8 @@ fun GugudanUiState.startPracticeForDan(
         isReviewSession = false,
         reviewQuestions = emptyList(),
         lastMasteryResult = null,
+        hallOfFameSubmission = null,
+        isRegisteringHallOfFame = false,
     )
 }
 
@@ -203,6 +218,8 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         isReviewSession = true,
         reviewQuestions = questions,
         lastMasteryResult = null,
+        hallOfFameSubmission = null,
+        isRegisteringHallOfFame = false,
     )
 }
 

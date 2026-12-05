@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.material.icons.automirrored.filled.MenuBook
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.Vibration
@@ -49,6 +51,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -79,6 +82,7 @@ import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.FeedbackSettings
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
+import me.blog.korn123.gugudan.model.HallOfFameEntry
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Screen
@@ -106,6 +110,7 @@ fun GugudanApp(
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
     onOpenWrongAnswers: () -> Unit,
+    onOpenHallOfFame: () -> Unit,
     onSelectTableDan: (Int) -> Unit,
     onToggleTableRow: (Int) -> Unit,
     onStartPracticeForDan: (Int) -> Unit,
@@ -113,6 +118,11 @@ fun GugudanApp(
     onStartReviewPractice: () -> Unit,
     onReleaseWrongAnswer: (Int, Int) -> Unit,
     onClearWrongAnswers: () -> Unit,
+    onSelectHallOfFameScope: (TableScope) -> Unit,
+    onSelectHallOfFameInputMode: (InputMode) -> Unit,
+    onUpdateHallOfFameNickname: (String) -> Unit,
+    onSubmitHallOfFame: () -> Unit,
+    onClearHallOfFame: () -> Unit,
     onSubmitAnswer: (Int) -> Unit,
     onAppendDigit: (Int) -> Unit,
     onBackspaceDigit: () -> Unit,
@@ -152,6 +162,7 @@ fun GugudanApp(
                         onSelectAllTables = onSelectAllTables,
                         onOpenTable = onOpenTable,
                         onOpenWrongAnswers = onOpenWrongAnswers,
+                        onOpenHallOfFame = onOpenHallOfFame,
                         onStartGame = onStartGame,
                     )
                 }
@@ -177,6 +188,16 @@ fun GugudanApp(
                     )
                 }
 
+                Screen.HallOfFame -> {
+                    HallOfFameScreen(
+                        state = state,
+                        onSelectScope = onSelectHallOfFameScope,
+                        onSelectInputMode = onSelectHallOfFameInputMode,
+                        onClearHallOfFame = onClearHallOfFame,
+                        onExitToHome = onExitToHome,
+                    )
+                }
+
                 Screen.Play -> {
                     PlayScreen(
                         state = state,
@@ -196,6 +217,9 @@ fun GugudanApp(
                         onRetry = onRetry,
                         onExitReview = onExitReview,
                         onExitToHome = onExitToHome,
+                        onUpdateHallOfFameNickname = onUpdateHallOfFameNickname,
+                        onSubmitHallOfFame = onSubmitHallOfFame,
+                        onOpenHallOfFame = onOpenHallOfFame,
                     )
                 }
             }
@@ -217,6 +241,7 @@ private fun HomeScreen(
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
     onOpenWrongAnswers: () -> Unit,
+    onOpenHallOfFame: () -> Unit,
     onStartGame: () -> Unit,
 ) {
     Column(
@@ -297,6 +322,8 @@ private fun HomeScreen(
                 }
             }
         }
+
+        HallOfFameEntryCard(onClick = onOpenHallOfFame)
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
@@ -415,22 +442,10 @@ private fun HomeScreen(
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
-            SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
-                SegmentedButton(
-                    selected = state.inputMode == InputMode.MULTIPLE_CHOICE,
-                    onClick = { onSelectInputMode(InputMode.MULTIPLE_CHOICE) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
-                ) {
-                    Text(stringResource(R.string.input_mode_multiple_choice))
-                }
-                SegmentedButton(
-                    selected = state.inputMode == InputMode.KEYPAD,
-                    onClick = { onSelectInputMode(InputMode.KEYPAD) },
-                    shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
-                ) {
-                    Text(stringResource(R.string.input_mode_keypad))
-                }
-            }
+            InputModeSelector(
+                selectedMode = state.inputMode,
+                onSelectMode = onSelectInputMode,
+            )
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -799,6 +814,435 @@ private fun WrongAnswerEntryCard(
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HallOfFameEntryCard(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        onClick = onClick,
+        shape = RoundedCornerShape(18.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiary.copy(alpha = 0.14f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(44.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        imageVector = Icons.Default.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSecondary,
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = stringResource(R.string.hall_of_fame_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                Text(
+                    text = stringResource(R.string.hall_of_fame_home_description),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun InputModeSelector(
+    selectedMode: InputMode,
+    onSelectMode: (InputMode) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val modes = InputMode.entries
+    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
+        modes.forEachIndexed { index, mode ->
+            SegmentedButton(
+                selected = mode == selectedMode,
+                onClick = { onSelectMode(mode) },
+                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+            ) {
+                Text(
+                    stringResource(
+                        when (mode) {
+                            InputMode.MULTIPLE_CHOICE -> R.string.input_mode_multiple_choice
+                            InputMode.KEYPAD -> R.string.input_mode_keypad
+                        },
+                    ),
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun HallOfFameScreen(
+    state: GugudanUiState,
+    onSelectScope: (TableScope) -> Unit,
+    onSelectInputMode: (InputMode) -> Unit,
+    onClearHallOfFame: () -> Unit,
+    onExitToHome: () -> Unit,
+) {
+    var showClearDialog by remember { mutableStateOf(false) }
+    val entries = state.hallOfFameEntries
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconButton(onClick = onExitToHome) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_back_to_home),
+                )
+            }
+            Text(
+                text = stringResource(R.string.hall_of_fame_title),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(modifier = Modifier.size(48.dp))
+        }
+
+        Text(
+            text = stringResource(R.string.hall_of_fame_description),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 4.dp, top = 2.dp),
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            TableScopeSelector(
+                selectedScope = state.hallOfFameBoard.tableScope,
+                onSelectScope = onSelectScope,
+            )
+            InputModeSelector(
+                selectedMode = state.hallOfFameBoard.inputMode,
+                onSelectMode = onSelectInputMode,
+            )
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        if (entries.isEmpty()) {
+            Box(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                EmptyHallOfFameCard()
+            }
+        } else {
+            Column(
+                modifier =
+                    Modifier
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                entries.forEachIndexed { index, entry ->
+                    HallOfFameRow(rank = index + 1, entry = entry)
+                }
+                Spacer(modifier = Modifier.height(4.dp))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        TextButton(
+            onClick = { showClearDialog = true },
+            enabled = entries.isNotEmpty(),
+            modifier = Modifier.align(Alignment.End),
+        ) {
+            Text(
+                text = stringResource(R.string.hall_of_fame_clear_all),
+                color = if (entries.isNotEmpty()) WrongRed else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
+                fontWeight = FontWeight.SemiBold,
+            )
+        }
+    }
+
+    if (showClearDialog) {
+        AlertDialog(
+            onDismissRequest = { showClearDialog = false },
+            title = { Text(stringResource(R.string.hall_of_fame_clear_dialog_title)) },
+            text = { Text(stringResource(R.string.hall_of_fame_clear_dialog_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showClearDialog = false
+                        onClearHallOfFame()
+                    },
+                ) {
+                    Text(
+                        text = stringResource(R.string.hall_of_fame_clear_confirm),
+                        color = WrongRed,
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClearDialog = false }) {
+                    Text(stringResource(R.string.action_cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+private fun EmptyHallOfFameCard(modifier: Modifier = Modifier) {
+    Card(
+        shape = RoundedCornerShape(18.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 20.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(
+                imageVector = Icons.Default.Star,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.tertiary,
+                modifier = Modifier.size(40.dp),
+            )
+            Text(
+                text = stringResource(R.string.hall_of_fame_empty_title),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+            )
+            Text(
+                text = stringResource(R.string.hall_of_fame_empty_description),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+            )
+        }
+    }
+}
+
+@Composable
+private fun HallOfFameRow(
+    rank: Int,
+    entry: HallOfFameEntry,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        shape = RoundedCornerShape(16.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Surface(
+                shape = CircleShape,
+                color =
+                    if (rank <= 3) {
+                        MaterialTheme.colorScheme.tertiary
+                    } else {
+                        MaterialTheme.colorScheme.surfaceVariant
+                    },
+                modifier = Modifier.size(36.dp),
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = rank.toString(),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.ExtraBold,
+                        color =
+                            if (rank <= 3) {
+                                MaterialTheme.colorScheme.onSecondary
+                            } else {
+                                MaterialTheme.colorScheme.onSurfaceVariant
+                            },
+                    )
+                }
+            }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
+            ) {
+                Text(
+                    text = entry.nickname,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                )
+                Text(
+                    text = stringResource(R.string.hall_of_fame_entry_detail, entry.accuracy, entry.maxCombo),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = formatLocaleDate(entry.achievedAt),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Text(
+                text = stringResource(R.string.hall_of_fame_score_value, entry.score),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.primary,
+            )
+        }
+    }
+}
+
+/**
+ * 결과 화면에서 이번 타임어택 점수를 명예의 전당에 남기는 카드입니다.
+ * 등록 전에는 닉네임 입력 폼을, 등록 뒤에는 순위 안내와 명예의 전당 이동 버튼을 보여 줍니다.
+ */
+@Composable
+private fun HallOfFameResultCard(
+    state: GugudanUiState,
+    onUpdateNickname: (String) -> Unit,
+    onSubmit: () -> Unit,
+    onOpenHallOfFame: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val submission = state.hallOfFameSubmission
+
+    Card(
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.tertiary.copy(alpha = 0.45f)),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 18.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Star,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.tertiary,
+                    modifier = Modifier.size(28.dp),
+                )
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = stringResource(R.string.hall_of_fame_register_title),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = stringResource(R.string.hall_of_fame_register_description),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            if (submission == null) {
+                OutlinedTextField(
+                    value = state.nicknameInput,
+                    onValueChange = onUpdateNickname,
+                    label = { Text(stringResource(R.string.hall_of_fame_nickname_label)) },
+                    placeholder = { Text(stringResource(R.string.hall_of_fame_nickname_placeholder)) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Button(
+                    onClick = onSubmit,
+                    enabled = state.nicknameInput.isNotBlank() && !state.isRegisteringHallOfFame,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.hall_of_fame_register_action),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
+            } else {
+                Text(
+                    text =
+                        if (submission.rank != null) {
+                            stringResource(
+                                R.string.hall_of_fame_registered_rank,
+                                submission.entry.nickname,
+                                submission.rank,
+                            )
+                        } else {
+                            stringResource(R.string.hall_of_fame_registered_outside, submission.entry.score)
+                        },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = if (submission.isTopTen) CorrectGreen else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                OutlinedButton(
+                    onClick = onOpenHallOfFame,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier =
+                        Modifier
+                            .fillMaxWidth()
+                            .height(48.dp),
+                ) {
+                    Text(
+                        text = stringResource(R.string.hall_of_fame_view_action),
+                        fontWeight = FontWeight.Bold,
+                    )
+                }
             }
         }
     }
@@ -1453,10 +1897,10 @@ private fun wrongAnswerCountText(wrongAnswer: WrongAnswerSummary): String {
 }
 
 /**
- * 오답 날짜를 기기 로케일에 맞춰 `12월 5일`(한국어) / `Dec 5`(영어)처럼 보여 줍니다.
+ * 날짜를 기기 로케일에 맞춰 `12월 5일`(한국어) / `Dec 5`(영어)처럼 보여 줍니다.
  * 패턴은 로케일별 최적 스켈레톤(`MMMd`)을 씁니다.
  */
-private fun formatWrongAt(epochMillis: Long): String {
+private fun formatLocaleDate(epochMillis: Long): String {
     if (epochMillis <= 0L) return "-"
     val locale = Locale.getDefault()
     val date =
@@ -1467,6 +1911,8 @@ private fun formatWrongAt(epochMillis: Long): String {
     val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
     return date.format(DateTimeFormatter.ofPattern(pattern, locale))
 }
+
+private fun formatWrongAt(epochMillis: Long): String = formatLocaleDate(epochMillis)
 
 @Composable
 private fun PlayScreen(
@@ -1849,10 +2295,13 @@ private fun ResultScreen(
     onRetry: () -> Unit,
     onExitReview: () -> Unit,
     onExitToHome: () -> Unit,
+    onUpdateHallOfFameNickname: (String) -> Unit,
+    onSubmitHallOfFame: () -> Unit,
+    onOpenHallOfFame: () -> Unit,
 ) {
     val total = state.records.size
     val correct = state.correctCount
-    val accuracy = if (total > 0) (correct * 100) / total else 0
+    val accuracy = state.accuracyPercent
 
     Column(
         modifier =
@@ -1929,6 +2378,15 @@ private fun ResultScreen(
             TableMasteryResultCard(
                 update = masteryResult,
                 totalStars = state.totalMasteryStars,
+            )
+        }
+
+        if (state.canRegisterHallOfFame || (state.gameMode == GameMode.TIME_ATTACK && state.hallOfFameSubmission != null)) {
+            HallOfFameResultCard(
+                state = state,
+                onUpdateNickname = onUpdateHallOfFameNickname,
+                onSubmit = onSubmitHallOfFame,
+                onOpenHallOfFame = onOpenHallOfFame,
             )
         }
 

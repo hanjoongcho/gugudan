@@ -5,7 +5,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 
-An offline Android multiplication-table game built with Jetpack Compose, for practicing the 2–9 times tables and, in the challenge range, the 10–19 tables. It offers three game modes (table practice, random quiz, and a 60-second time attack) and two ways to answer (four choices or a number pad), and shows your score, combo, accuracy, and the times table on a single screen. Correct answers, misses, combo milestones, and new records each play a short sound and vibration, and sound and vibration can be turned off separately on the home and play screens. Missed questions are saved to a wrong-answer notebook and can be solved again in focused practice. Every screen is available in Korean and English and follows the device language.
+An offline Android multiplication-table game built with Jetpack Compose, for practicing the 2–9 times tables and, in the challenge range, the 10–19 tables. It offers three game modes (table practice, random quiz, and a 60-second time attack) and two ways to answer (four choices or a number pad), and shows your score, combo, accuracy, and the times table on a single screen. Correct answers, misses, combo milestones, and new records each play a short sound and vibration, and sound and vibration can be turned off separately on the home and play screens. Missed questions are saved to a wrong-answer notebook and can be solved again in focused practice, and 60-second time-attack results can be registered under a nickname in the on-device Hall of Fame to compete for a top 10 within each practice range and answer-input combination. Every screen is available in Korean and English and follows the device language.
 
 ## Download
 
@@ -52,6 +52,13 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 - Practice with several tables selected, the random quiz, the 60-second time attack, and focused wrong-answer practice can't be scored for a single table, so they don't count toward stars.
 - Stars are a 2–9 mastery measure, so they are not awarded for practice in the `10–19` extended range. In the extended range the chips show only table names, and the star progress stays at the 2–9 total (`N / 24`).
 
+### Local Hall of Fame
+
+- **A top 10 for each of four combinations** — Time-attack results are kept separately for the practice range (`2~9` / `10~19`) and answer input (`4 choices` / `number pad`), each with its own top 10 in the on-device Room DB (the `hall_of_fame_entries` table of `gugudan.db`). Records are ordered by score, then accuracy, then max combo, then the earlier achievement time.
+- **Nickname on the result screen** — A time attack that ends above 0 points shows a `Hall of Fame entry` card on the result screen. Enter a nickname (up to 12 characters) and press `Register` to see the rank; the last nickname is stored in `SharedPreferences` (`gugudan_prefs` / `hall_of_fame_nickname`) and filled in next time. A round can be registered once, and a score outside the top 10 is answered with that fact only.
+- **Hall of Fame screen** — The `Hall of Fame` card on the home screen opens the top 10 with filter tabs for `2~9`/`10~19` and `4 choices`/`number pad`. Each row shows the rank, nickname, score, accuracy, max combo, and the achievement date in the device locale, with an empty-state card when nothing is recorded.
+- **Clearing records** — `Clear all records` at the bottom asks for confirmation and then clears only the top 10 of the selected combination. The wrong-answer notebook and per-table mastery records stay.
+
 ### Sound · vibration feedback
 
 - A short synthesized sound and a vibration play on every correct answer, miss, combo milestone, and game end or new record. Correct answers rise through two clean notes, misses fall through two low notes, every 5-combo milestone (5, 10, 15…) gets a short arpeggio, finishing a game ends on a falling cadence, and beating a best score or best stars sounds a fanfare.
@@ -95,7 +102,7 @@ An offline Android multiplication-table game built with Jetpack Compose, for pra
 | Build | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
 | Package | `me.blog.korn123.gugudan` |
-| Data | Room 2.8.5 (`room-runtime`, `room-ktx`, `room-compiler`) + KSP 2.3.15 — keeps the wrong-answer notebook and per-table mastery permanently in `gugudan.db` and exports the schema to `app/schemas` (current DB version 2). |
+| Data | Room 2.8.5 (`room-runtime`, `room-ktx`, `room-compiler`) + KSP 2.3.15 — keeps the wrong-answer notebook, per-table mastery, and Hall of Fame records permanently in `gugudan.db` and exports the schema to `app/schemas` (current DB version 3, `MIGRATION_1_2` and `MIGRATION_2_3`). |
 | Feedback | `SoundPool` (synthesized WAV in `res/raw/sfx_*.wav`) + `VibrationEffect`, with settings in `SharedPreferences` |
 | Tests | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — all under `app/src/test` (JVM) |
 | Localization | Screen text is split 1:1 between `res/values/strings.xml` (Korean) and `res/values-en/strings.xml` (English) and referenced through Compose `stringResource()` and `pluralStringResource()`. |
@@ -111,7 +118,8 @@ gugudan/
 │   ├── schemas/
 │   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
 │   │       ├── 1.json                       # exported Room schema (migration history)
-│   │       └── 2.json                       # version that adds the per-table mastery table
+│   │       ├── 2.json                       # version that adds the per-table mastery table
+│   │       └── 3.json                       # version that adds the Hall of Fame table
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
@@ -125,33 +133,42 @@ gugudan/
 │       │   │   │   │   ├── FeedbackPlayer.kt     # plays sound and vibration through SoundPool and VibrationEffect
 │       │   │   │   │   └── FeedbackSettingsRepository.kt # stores the sound and vibration settings (SharedPreferences)
 │       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 2, 1→2 migration)
+│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 3, 1→2 and 2→3 migrations)
 │       │   │   │       ├── WrongAnswerDao.kt     # wrong-answer notebook SQL queries
 │       │   │   │       ├── WrongAnswerEntity.kt  # wrong-answer entity (composite key left·right)
 │       │   │   │       ├── TableMasteryDao.kt    # per-table mastery SQL queries
-│       │   │   │       └── TableMasteryEntity.kt # per-table mastery entity (key dan)
+│       │   │   │       ├── TableMasteryEntity.kt # per-table mastery entity (key dan)
+│       │   │   │       ├── HallOfFameDao.kt      # Hall of Fame ranking queries and top-10 trimming
+│       │   │   │       └── HallOfFameEntryEntity.kt # Hall of Fame record entity (auto-increment id)
 │       │   │   ├── domain/
 │       │   │   │   ├── GugudanEngine.kt      # question and choice generation, scoring rules
 │       │   │   │   ├── FeedbackRules.kt      # decides correct, miss, combo and new-record feedback
 │       │   │   │   ├── TableMasteryRules.kt  # star thresholds and best-record update rules
+│       │   │   │   ├── HallOfFameRules.kt    # Hall of Fame ranking order, top-10 cutoff, nickname rules
 │       │   │   │   └── WrongAnswerReview.kt  # review question composition rules (deduplicated, up to 10)
 │       │   │   ├── model/
 │       │   │   │   ├── GugudanModels.kt      # game mode, input mode, screens, UI state
 │       │   │   │   ├── FeedbackSettings.kt   # feedback kinds, sound/vibration settings, playback plan model
 │       │   │   │   ├── TableMastery.kt       # per-table best stars and accuracy model
+│       │   │   │   ├── HallOfFame.kt         # Hall of Fame record, board, and submission models
 │       │   │   │   └── WrongAnswerSummary.kt # summary model for the notebook screen
 │       │   │   └── ui/
-│       │   │       ├── GugudanApp.kt         # home / times table / wrong answers / play / result screens
-│       │   │       ├── GugudanViewModel.kt   # game flow, timer, best score and notebook wiring
+│       │   │       ├── GugudanApp.kt         # home / times table / wrong answers / Hall of Fame / play / result screens
+│       │   │       ├── GugudanViewModel.kt   # game flow, timer, best score, notebook and Hall of Fame wiring
 │       │   │       └── theme/Theme.kt        # colours and Material 3 theme
 │       │   └── res/                          # screen text (Korean/English), icons, theme, sound effects (raw/sfx_*.wav)
 │       └── test/java/me/blog/korn123/gugudan/
+│           ├── FakeHallOfFameDao.kt          # fake DAO for Hall of Fame tests
 │           ├── FakeTableMasteryDao.kt        # fake DAO for per-table mastery tests
 │           ├── FakeWrongAnswerDao.kt         # fake DAO for DAO tests
 │           ├── FeedbackRulesTest.kt          # correct, miss, combo and new-record feedback tests
 │           ├── FeedbackSettingsRepositoryTest.kt # sound and vibration setting storage tests
-│           ├── GugudanDatabaseMigrationTest.kt # version 1→2 migration test
+│           ├── GugudanDatabaseMigrationTest.kt # version 1→2 and 2→3 migration tests
 │           ├── GugudanEngineTest.kt          # question generation and scoring unit tests
+│           ├── HallOfFameNicknameRepositoryTest.kt # last nickname storage and normalization tests
+│           ├── HallOfFameRepositoryTest.kt   # Hall of Fame submit, top-10 retention and board separation tests
+│           ├── HallOfFameRoomTest.kt         # Hall of Fame persistence on Robolectric
+│           ├── HallOfFameRulesTest.kt        # ranking order, top-10 cutoff and nickname rule tests
 │           ├── MultiplicationTableTest.kt    # times table data tests
 │           ├── TableMasteryRepositoryTest.kt # best-record update and mapping tests
 │           ├── TableMasteryRoomTest.kt       # per-table mastery persistence on Robolectric
@@ -181,7 +198,7 @@ gugudan/
 Android SDK (platform 37) and JDK 17 are required.
 
 ```bash
-# unit tests (question generation, duplicate choices, scoring rules, feedback decisions, settings storage)
+# unit tests (question generation, duplicate choices, scoring rules, feedback decisions, settings storage, Hall of Fame ranking)
 ./gradlew testDebugUnitTest
 
 # debug APK → app/build/outputs/apk/debug/

@@ -8,14 +8,16 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [WrongAnswerEntity::class, TableMasteryEntity::class],
-    version = 2,
+    entities = [WrongAnswerEntity::class, TableMasteryEntity::class, HallOfFameEntryEntity::class],
+    version = 3,
     exportSchema = true,
 )
 abstract class GugudanDatabase : RoomDatabase() {
     abstract fun wrongAnswerDao(): WrongAnswerDao
 
     abstract fun tableMasteryDao(): TableMasteryDao
+
+    abstract fun hallOfFameDao(): HallOfFameDao
 
     companion object {
         private const val DATABASE_NAME = "gugudan.db"
@@ -39,6 +41,27 @@ abstract class GugudanDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * 버전 2에 로컬 명예의 전당 테이블을 더합니다.
+         * 기존 `wrong_answers`·`table_mastery` 행은 그대로 남습니다.
+         */
+        val MIGRATION_2_3: Migration =
+            object : Migration(2, 3) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `hall_of_fame_entries` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`nickname` TEXT NOT NULL, " +
+                            "`score` INTEGER NOT NULL, " +
+                            "`accuracy` INTEGER NOT NULL, " +
+                            "`max_combo` INTEGER NOT NULL, " +
+                            "`achieved_at` INTEGER NOT NULL, " +
+                            "`table_scope` TEXT NOT NULL, " +
+                            "`input_mode` TEXT NOT NULL)",
+                    )
+                }
+            }
+
         @Volatile
         private var instance: GugudanDatabase? = null
 
@@ -50,7 +73,7 @@ abstract class GugudanDatabase : RoomDatabase() {
                         GugudanDatabase::class.java,
                         DATABASE_NAME,
                     )
-                    .addMigrations(MIGRATION_1_2)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                     .build()
                     .also { instance = it }
             }

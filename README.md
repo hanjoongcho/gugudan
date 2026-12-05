@@ -5,7 +5,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 
-2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
+2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있고, 60초 타임어택 결과는 닉네임과 함께 기기 안 명예의 전당에 남겨 연습 범위·답 입력 방식별 Top 10을 겨룰 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
 
 ## 다운로드
 
@@ -52,6 +52,13 @@
 - 여러 단을 한꺼번에 고른 연습, 랜덤 퀴즈, 60초 타임어택, 오답 집중 연습은 한 단의 정확도를 매길 수 없어 별점에 반영되지 않아요.
 - 별점은 2~9단 정복 기준이라 `10~19단` 확장 범위 연습에는 매기지 않습니다. 확장 범위에서는 단 선택 칩에 별 대신 단 이름만 보이고, 모은 별 진행률도 2~9단 기준(`N / 24`) 그대로입니다.
 
+### 로컬 명예의 전당
+
+- **4개 조합별 Top 10** — 60초 타임어택 결과를 연습 범위(`2~9단` / `10~19단`) × 답 입력 방식(`4지선다` / `직접 입력`) 4개 조합으로 나눠 각각 Top 10을 기기 안 Room DB(`gugudan.db`의 `hall_of_fame_entries` 테이블)에 저장합니다. 점수가 높은 순서로 정렬하고, 점수가 같으면 정확도 → 최대 콤보 → 먼저 달성한 시각 순으로 순위를 정합니다.
+- **결과 화면에서 닉네임 등록** — 타임어택이 0점보다 높게 끝나면 결과 화면에 `명예의 전당 등록` 카드가 나타납니다. 닉네임(최대 12자)을 입력해 `등록하기`를 누르면 순위를 알려 주고, 마지막에 입력한 닉네임은 `SharedPreferences`(`gugudan_prefs` / `hall_of_fame_nickname`)에 저장되어 다음 등록 때 미리 채워집니다. 한 판은 한 번만 등록할 수 있고, Top 10에 들지 못하면 점수와 함께 그 사실만 안내합니다.
+- **명예의 전당 화면** — 홈의 `명예의 전당` 카드로 들어가 `2~9단`/`10~19단`과 `4지선다`/`직접 입력` 필터 탭을 바꿔 가며 Top 10을 봅니다. 각 항목에 순위, 닉네임, 점수, 정확도, 최대 콤보, 달성 날짜가 기기 로케일에 맞춰 표시되고, 기록이 없으면 빈 상태 안내가 나옵니다.
+- **기록 초기화** — 화면 아래 `기록 전체 지우기`는 확인 다이얼로그를 거쳐 지금 고른 조합의 Top 10만 지웁니다. 오답 노트·단별 정복 기록은 그대로 남습니다.
+
 ### 소리 · 진동 피드백
 
 - 정답·오답·콤보 달성·게임 종료/신기록 순간에 짧은 합성 효과음과 진동이 함께 재생됩니다. 정답은 맑게 올라가는 두 음, 오답은 낮게 내려가는 두 음, 5콤보마다(5·10·15…) 짧은 아르페지오, 게임이 끝나면 내려가는 종지음, 최고 점수·최고 별을 갱신하면 팡파르가 울립니다.
@@ -95,7 +102,7 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
 | 패키지 | `me.blog.korn123.gugudan` |
-| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트와 단별 정복 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 2). |
+| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트·단별 정복·명예의 전당 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 3, `MIGRATION_1_2`·`MIGRATION_2_3`). |
 | 피드백 | `SoundPool`(합성 WAV `res/raw/sfx_*.wav`) + `VibrationEffect`, 설정은 `SharedPreferences` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) |
 | 다국어 | 화면 문구는 `res/values/strings.xml`(한국어)·`res/values-en/strings.xml`(영어)에 1:1로 분리하고 Compose `stringResource()`·`pluralStringResource()`로 참조합니다. |
@@ -111,7 +118,8 @@ gugudan/
 │   ├── schemas/
 │   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
 │   │       ├── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
-│   │       └── 2.json                       # 단별 정복 테이블 추가 버전
+│   │       ├── 2.json                       # 단별 정복 테이블 추가 버전
+│   │       └── 3.json                       # 명예의 전당 테이블 추가 버전
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
@@ -125,33 +133,42 @@ gugudan/
 │       │   │   │   │   ├── FeedbackPlayer.kt     # SoundPool·VibrationEffect로 소리·진동 재생
 │       │   │   │   │   └── FeedbackSettingsRepository.kt # 소리·진동 설정 저장 (SharedPreferences)
 │       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 2, 1→2 마이그레이션)
+│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 3, 1→2·2→3 마이그레이션)
 │       │   │   │       ├── WrongAnswerDao.kt     # 오답 노트 SQL 쿼리
 │       │   │   │       ├── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
 │       │   │   │       ├── TableMasteryDao.kt    # 단별 정복 기록 SQL 쿼리
-│       │   │   │       └── TableMasteryEntity.kt # 단별 정복 엔티티 (키 dan)
+│       │   │   │       ├── TableMasteryEntity.kt # 단별 정복 엔티티 (키 dan)
+│       │   │   │       ├── HallOfFameDao.kt      # 명예의 전당 순위 조회·Top 10 유지 SQL
+│       │   │   │       └── HallOfFameEntryEntity.kt # 명예의 전당 기록 엔티티 (자동 증가 id)
 │       │   │   ├── domain/
 │       │   │   │   ├── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
 │       │   │   │   ├── FeedbackRules.kt      # 정답·오답·콤보·신기록 피드백 판정 규칙
 │       │   │   │   ├── TableMasteryRules.kt  # 단별 별점 기준·최고 기록 갱신 규칙
+│       │   │   │   ├── HallOfFameRules.kt    # 명예의 전당 순위 정렬·Top 10 컷오프·닉네임 규칙
 │       │   │   │   └── WrongAnswerReview.kt  # 복습 문제 구성 규칙 (중복 제거·최대 10문제)
 │       │   │   ├── model/
 │       │   │   │   ├── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
 │       │   │   │   ├── FeedbackSettings.kt   # 피드백 종류·소리/진동 설정·재생 계획 모델
 │       │   │   │   ├── TableMastery.kt       # 단별 최고 별점·정확도 모델
+│       │   │   │   ├── HallOfFame.kt         # 명예의 전당 기록·조합·등록 결과 모델
 │       │   │   │   └── WrongAnswerSummary.kt # 오답 노트 화면용 요약 모델
 │       │   │   └── ui/
-│       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 플레이 / 결과 화면
-│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수·오답 노트 연동
+│       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 명예의 전당 / 플레이 / 결과 화면
+│       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수·오답 노트·명예의 전당 연동
 │       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
 │       │   └── res/                          # 화면 문구(한/영), 아이콘, 테마, 효과음(raw/sfx_*.wav)
 │       └── test/java/me/blog/korn123/gugudan/
+│           ├── FakeHallOfFameDao.kt          # 명예의 전당 DAO 테스트용 페이크 구현
 │           ├── FakeTableMasteryDao.kt        # 단별 정복 DAO 테스트용 페이크 구현
 │           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현
 │           ├── FeedbackRulesTest.kt          # 정답·오답·콤보·신기록 피드백 판정 테스트
 │           ├── FeedbackSettingsRepositoryTest.kt # 소리·진동 설정 저장·유지 테스트
-│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2 마이그레이션 테스트
+│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2·2→3 마이그레이션 테스트
 │           ├── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
+│           ├── HallOfFameNicknameRepositoryTest.kt # 최근 닉네임 저장·정규화 테스트
+│           ├── HallOfFameRepositoryTest.kt   # 명예의 전당 등록·Top 10 유지·조합 분리 테스트
+│           ├── HallOfFameRoomTest.kt         # Robolectric 위 명예의 전당 영속성 테스트
+│           ├── HallOfFameRulesTest.kt        # 순위 정렬·Top 10 컷오프·닉네임 규칙 테스트
 │           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
 │           ├── TableMasteryRepositoryTest.kt # 단별 최고 기록 갱신·매핑 테스트
 │           ├── TableMasteryRoomTest.kt       # Robolectric 위 단별 정복 영속성 테스트
@@ -181,7 +198,7 @@ gugudan/
 Android SDK(플랫폼 37)와 JDK 17이 필요합니다.
 
 ```bash
-# 단위 테스트 (문제 생성, 보기 중복 여부, 점수 계산 규칙, 피드백 판정, 설정 저장)
+# 단위 테스트 (문제 생성, 보기 중복 여부, 점수 계산 규칙, 피드백 판정, 설정 저장, 명예의 전당 순위)
 ./gradlew testDebugUnitTest
 
 # 디버그 APK 빌드 → app/build/outputs/apk/debug/
