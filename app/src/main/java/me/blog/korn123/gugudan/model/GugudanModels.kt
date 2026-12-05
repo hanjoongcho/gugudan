@@ -21,6 +21,9 @@ val MAX_TABLE_ANSWER: Int = EXTENDED_TABLE_RANGE.last * EXTENDED_MULTIPLIER_RANG
 /** 직접 입력 키패드로 입력할 수 있는 최대 자릿수(`361` 대응). */
 const val KEYPAD_MAX_DIGITS: Int = 3
 
+/** 10문제 모드(단별 연습·랜덤 퀴즈)의 문제 수입니다. 최단시간 기록도 이 문제 수를 모두 맞혀야 인정됩니다. */
+const val QUIZ_QUESTION_COUNT: Int = 10
+
 enum class GameMode {
     STAGE_PRACTICE,
     RANDOM_QUIZ,
@@ -128,12 +131,32 @@ data class GugudanUiState(
     val feedbackSettings: FeedbackSettings = FeedbackSettings(),
     val hallOfFameBoard: HallOfFameBoard = HallOfFameBoard(TableScope.BASIC, InputMode.MULTIPLE_CHOICE),
     val hallOfFameEntries: List<HallOfFameEntry> = emptyList(),
+    val hallOfFameBoardType: HallOfFameBoardType = HallOfFameBoardType.TIME_ATTACK,
     val nicknameInput: String = "",
     val hallOfFameSubmission: HallOfFameSubmission? = null,
     val isRegisteringHallOfFame: Boolean = false,
+    val speedRankingEntries: List<SpeedRankingEntry> = emptyList(),
+    val speedRankingSubmission: SpeedRankingSubmission? = null,
+    val isRegisteringSpeedRanking: Boolean = false,
+    val elapsedMillis: Long = 0L,
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
+
+    /**
+     * 지금 판이 10문제 최단시간을 재는 대상인지 여부입니다.
+     * 단별 연습·랜덤 퀴즈만 해당하고, 60초 타임어택과 오답 집중 연습은 아닙니다.
+     */
+    val isSpeedRun: Boolean
+        get() = !isReviewSession && (gameMode == GameMode.STAGE_PRACTICE || gameMode == GameMode.RANDOM_QUIZ)
+
+    /** 이번 판을 10문제 모두 맞혔는지(10/10 만점) 여부입니다. 최단시간 등록 조건이기도 합니다. */
+    val isPerfectSpeedRun: Boolean
+        get() = isSpeedRun && totalQuestions == QUIZ_QUESTION_COUNT && records.size == totalQuestions && correctCount == totalQuestions
+
+    /** 지금 화면에서 이번 10문제 기록을 최단시간 랭킹에 등록할 수 있는 상태인지 여부입니다. */
+    val canRegisterSpeedRanking: Boolean
+        get() = screen == Screen.Result && isPerfectSpeedRun && speedRankingSubmission == null
 
     /** 이번 판의 정확도(%)입니다. 푼 문제가 없으면 0입니다. */
     val accuracyPercent: Int get() = if (records.isEmpty()) 0 else (correctCount.toLong() * 100 / records.size).toInt()
@@ -193,6 +216,9 @@ fun GugudanUiState.startPracticeForDan(
         lastMasteryResult = null,
         hallOfFameSubmission = null,
         isRegisteringHallOfFame = false,
+        speedRankingSubmission = null,
+        isRegisteringSpeedRanking = false,
+        elapsedMillis = 0L,
     )
 }
 
@@ -220,6 +246,9 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         lastMasteryResult = null,
         hallOfFameSubmission = null,
         isRegisteringHallOfFame = false,
+        speedRankingSubmission = null,
+        isRegisteringSpeedRanking = false,
+        elapsedMillis = 0L,
     )
 }
 
