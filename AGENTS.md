@@ -30,8 +30,8 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 (`sourceCompatibility`/`targetCompatibility` 17) | `gradle/wrapper/gradle-wrapper.properties`, `app/build.gradle.kts` |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 | `app/build.gradle.kts` |
 | 네임스페이스 | `me.blog.korn123.gugudan` (`applicationId` 동일) | `app/build.gradle.kts` |
-| 버전 | `versionCode` 7 / `versionName` v0.6.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
-| 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` · `hall_of_fame_entries` (DB 버전 3, `MIGRATION_1_2` · `MIGRATION_2_3`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
+| 버전 | `versionCode` 8 / `versionName` v0.7.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
+| 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` · `hall_of_fame_entries` · `speed_ranking_entries` (DB 버전 4, `MIGRATION_1_2` · `MIGRATION_2_3` · `MIGRATION_3_4`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
 | 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`, `feedback_sound_enabled`, `feedback_vibration_enabled`, `hall_of_fame_nickname`) | `GugudanViewModel.kt`, `data/feedback/FeedbackSettingsRepository.kt`, `data/HallOfFameNicknameRepository.kt` |
 | 피드백 | `SoundPool`로 `res/raw/sfx_*.wav`(직접 합성한 16-bit PCM) 재생 + `VibrationEffect` 파형 진동, `VIBRATE` 권한 | `data/feedback/FeedbackPlayer.kt`, `AndroidManifest.xml` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) | `gradle/libs.versions.toml` |
@@ -62,7 +62,8 @@ app/src/main/java/me/blog/korn123/gugudan/
 │   │                              #   FeedbackState, GugudanUiState, startPracticeForDan, startReviewSession,
 │   │                              #   completedPracticeDan
 │   ├── TableMastery.kt            # 단별 최고 별점·정확도 모델(TableMastery, TableMasteryUpdate)
-│   ├── HallOfFame.kt              # 명예의 전당 기록·조합·등록 결과(HallOfFameEntry, HallOfFameBoard, HallOfFameSubmission)
+│   ├── HallOfFame.kt              # 명예의 전당 기록·조합·등록 결과(HallOfFameEntry, HallOfFameBoard, HallOfFameSubmission), 화면 보드 전환(HallOfFameBoardType)
+│   ├── SpeedRanking.kt            # 최단시간 기록·조합·등록 결과(SpeedRankingEntry, SpeedRankingBoard, SpeedRankingSubmission)
 │   ├── FeedbackSettings.kt        # FeedbackCue, FeedbackSettings(토글), FeedbackPlan
 │   └── WrongAnswerSummary.kt      # 오답 노트 화면용 요약 모델
 ├── domain/                        # 순수 Kotlin 비즈니스 규칙 (Android 의존 없음)
@@ -70,23 +71,29 @@ app/src/main/java/me/blog/korn123/gugudan/
 │   ├── FeedbackRules.kt           # 정답·오답·콤보 마일스톤·신기록 피드백 판정과 설정 반영(plan)
 │   ├── TableMasteryRules.kt       # 단별 별점 기준·최고 기록 갱신 규칙
 │   ├── HallOfFameRules.kt         # 순위 정렬·Top 10 컷오프·순위 계산·닉네임 정규화 규칙
+│   ├── SpeedRankingRules.kt       # 10/10 만점 조건·소요 시간 포맷·최단시간 정렬·Top 10 컷오프 규칙
+│   ├── SpeedStopwatch.kt          # ElapsedTimeSource(단조 시계)와 한 판 소요 시간 스톱워치
 │   └── WrongAnswerReview.kt       # WrongAnswerRules, buildReviewQuestions
 ├── data/
 │   ├── WrongAnswerRepository.kt   # 인터페이스 + DefaultWrongAnswerRepository + toSummary() 매퍼
 │   ├── TableMasteryRepository.kt  # 인터페이스 + DefaultTableMasteryRepository + Entity↔Model 매퍼
 │   ├── HallOfFameRepository.kt    # 인터페이스 + DefaultHallOfFameRepository(등록·Top 10 조회·초기화) + Entity↔Model 매퍼
-│   ├── HallOfFameNicknameRepository.kt # 최근 등록 닉네임 저장 (SharedPreferences)
+│   ├── HallOfFameNicknameRepository.kt # 최근 등록 닉네임 저장 (SharedPreferences, 타임어택·최단시간 공유)
+│   ├── SpeedRankingRepository.kt  # 인터페이스 + DefaultSpeedRankingRepository(등록·Top 10 조회·초기화) + Entity↔Model 매퍼
+│   ├── SystemElapsedTimeSource.kt # SystemClock.elapsedRealtime() 기반 ElapsedTimeSource 구현
 │   ├── feedback/                  # 소리·진동 피드백 (모든 경로 runCatching)
 │   │   ├── FeedbackPlayer.kt      # 인터페이스 + SoundHapticFeedbackPlayer (SoundPool · VibrationEffect)
 │   │   └── FeedbackSettingsRepository.kt # 인터페이스 + DefaultFeedbackSettingsRepository (SharedPreferences)
 │   └── local/
-│       ├── GugudanDatabase.kt     # @Database(version = 3, exportSchema = true), MIGRATION_1_2·MIGRATION_2_3, getInstance()
+│       ├── GugudanDatabase.kt     # @Database(version = 4, exportSchema = true), MIGRATION_1_2·MIGRATION_2_3·MIGRATION_3_4, getInstance()
 │       ├── WrongAnswerDao.kt      # abstract class DAO (Flow 조회 · suspend 쓰기 · @Transaction)
 │       ├── WrongAnswerEntity.kt   # @Entity("wrong_answers"), 복합 기본키 (left, right)
 │       ├── TableMasteryDao.kt     # abstract class DAO (단별 정복 기록)
 │       ├── TableMasteryEntity.kt  # @Entity("table_mastery"), 기본키 dan
 │       ├── HallOfFameDao.kt       # abstract class DAO (순위 조회·Top 10 유지 trim·조합별 clear)
-│       └── HallOfFameEntryEntity.kt # @Entity("hall_of_fame_entries"), 자동 증가 기본키 id
+│       ├── HallOfFameEntryEntity.kt # @Entity("hall_of_fame_entries"), 자동 증가 기본키 id
+│       ├── SpeedRankingDao.kt     # abstract class DAO (최단시간 순위 조회·Top 10 유지 trim·조합별 clear)
+│       └── SpeedRankingEntryEntity.kt # @Entity("speed_ranking_entries"), 자동 증가 기본키 id
 └── ui/
     ├── GugudanApp.kt              # 루트 Stateful 컴포저블 + private Stateless 화면들
     ├── GugudanViewModel.kt        # 게임 진행 · 타이머 · 최고 점수 · 오답 노트 연동
@@ -96,6 +103,7 @@ app/src/test/java/me/blog/korn123/gugudan/   # 단위 테스트 (JVM · Robolect
 app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/1.json   # Room 스키마 내보내기 (버전 1)
 app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/2.json   # Room 스키마 내보내기 (버전 2 · table_mastery 추가)
 app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/3.json   # Room 스키마 내보내기 (버전 3 · hall_of_fame_entries 추가)
+app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/4.json   # Room 스키마 내보내기 (버전 4 · speed_ranking_entries 추가)
 ```
 
 ---
@@ -138,6 +146,7 @@ model  →  (없음)
 | 하려는 일 | 넣을 곳 |
 | --- | --- |
 | 문제 생성·채점·점수·복습 규칙 같은 계산 | `domain/` (순수 함수 또는 `object`의 함수) |
+| 소요 시간 측정·포맷·최단시간 순위 규칙 | `domain/` (`SpeedRankingRules`, `SpeedStopwatch` + `ElapsedTimeSource`) |
 | 화면에 그릴 데이터 구조, 상수, 화면 상태 필드 | `model/` |
 | 피드백 종류·재생 여부 판정 같은 규칙 | `domain/` (`FeedbackRules`) |
 | DB 스키마·쿼리·영속화 | `data/local/` |
@@ -153,7 +162,7 @@ model  →  (없음)
 
 - `GugudanApp`은 **Stateful 진입점**입니다. `GugudanUiState`·`List<WrongAnswerSummary>`·개수와 `onXxx` 콜백만 받고 ViewModel을 직접 참조하지 않습니다.
 - 구독은 `MainActivity`가 `collectAsStateWithLifecycle()`로 하고, 상태와 콜백을 `GugudanApp`에 넘깁니다. 새 상태를 추가하면 `GugudanViewModel` → `MainActivity` → `GugudanApp` 순서로 연결합니다.
-- 화면 컴포저블(`HomeScreen`, `TableScreen`, `WrongAnswerScreen`, `HallOfFameScreen`, `PlayScreen`, `ResultScreen`)과 부품(`ModeOptionCard`, `WrongAnswerSummaryCard`, `WrongAnswerCard`, `EmptyWrongAnswerCard`, `HallOfFameEntryCard`, `HallOfFameRow`, `EmptyHallOfFameCard`, `HallOfFameResultCard`, `FeedbackBanner`, `FeedbackToggleButtons`, `TableScopeSelector`, `InputModeSelector`, `MultipleChoiceGrid`, `KeypadPanel`, `StatBadge`, `ResultMetric`)은 **Stateless**입니다. 값을 받고 콜백으로만 위로 알립니다. 화면 컴포저블은 `private`를 유지합니다.
+- 화면 컴포저블(`HomeScreen`, `TableScreen`, `WrongAnswerScreen`, `HallOfFameScreen`, `PlayScreen`, `ResultScreen`)과 부품(`ModeOptionCard`, `WrongAnswerSummaryCard`, `WrongAnswerCard`, `EmptyWrongAnswerCard`, `HallOfFameEntryCard`, `HallOfFameBoardTypeSelector`, `HallOfFameRow`, `SpeedRankingRow`, `EmptyHallOfFameCard`, `HallOfFameResultCard`, `SpeedRankingResultCard`, `FeedbackBanner`, `FeedbackToggleButtons`, `TableScopeSelector`, `InputModeSelector`, `MultipleChoiceGrid`, `KeypadPanel`, `StatBadge`, `ResultMetric`)은 **Stateless**입니다. 값을 받고 콜백으로만 위로 알립니다. 화면 컴포저블은 `private`를 유지합니다.
 - ViewModel을 컴포저블 인자로 넘기거나 컴포저블 안에서 `viewModel()`을 호출하지 않습니다.
 
 ### 4.2 상태 · 단방향 데이터 흐름 · SSOT
@@ -235,6 +244,7 @@ model  →  (없음)
 - 테이블 `wrong_answers`의 기본키는 `(left, right)` 복합키입니다. 같은 문제는 한 행만 유지하고 `wrong_count`·`review_correct_streak`·`is_active`로 이력을 관리합니다.
 - 테이블 `table_mastery`는 단(`dan`) 하나당 한 행이고, `best_accuracy`·`best_stars`는 최고값만 유지해 연습이 더 나빠도 내려가지 않습니다. 갱신 규칙은 `domain/TableMasteryRules.kt`에 있습니다. 별점은 2~9단 정복 기준이라 확장 범위(10~19단) 연습은 기록하지 않습니다(스키마 변경 없음).
 - 테이블 `hall_of_fame_entries`는 60초 타임어택 기록이고, `table_scope`·`input_mode`(열거형 이름 문자열) 조합마다 Top 10만 유지합니다. `HallOfFameDao.insertAndTrim()`이 한 트랜잭션에서 insert와 trim을 함께 수행하며, 순위 기준(점수 → 정확도 → 최대 콤보 → 먼저 달성한 시각)은 `domain/HallOfFameRules.kt`와 SQL `ORDER BY`가 같아야 합니다. 초기화는 지금 고른 조합(`clear`)만 지우고 다른 조합·오답 노트·단별 정복 기록은 건드리지 않습니다.
+- 테이블 `speed_ranking_entries`는 10문제 모드(단별 연습·랜덤 퀴즈)를 10문제 모두 맞혀 끝낸 판의 최단시간 기록이고, `hall_of_fame_entries`와 같은 `table_scope`·`input_mode` 조합마다 Top 10만 유지합니다. 순위 기준(소요 시간 → 먼저 달성한 시각)은 `domain/SpeedRankingRules.kt`와 SQL `ORDER BY`(`elapsed_ms ASC, achieved_at ASC, id ASC`)가 같아야 합니다. `game_mode`에는 그 판의 모드(`STAGE_PRACTICE`/`RANDOM_QUIZ`) 이름을 저장합니다. 10문제 최단시간 기능은 부팅 후 흐른 시간(`SystemClock.elapsedRealtime()`)을 쓰는 단조 시계(`domain/ElapsedTimeSource` + `data/SystemElapsedTimeSource`)로 재고, 구간 시작·종료는 `domain/SpeedStopwatch`가 맡습니다.
 
 ### 5.3 SharedPreferences
 
@@ -258,13 +268,14 @@ model  →  (없음)
 
 | 대상 | 방식 | 참고 파일 |
 | --- | --- | --- |
-| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest`, `HallOfFameRulesTest` |
-| `data` (DAO 트랜잭션 로직 · Repository 매핑) | `FakeWrongAnswerDao`·`FakeHallOfFameDao`(메모리 구현)로 SQL 없이 규칙 검증 | `WrongAnswerDaoTest`, `WrongAnswerRepositoryTest`, `HallOfFameRepositoryTest` |
-| `data/local` (실제 SQL · 영속성) | Robolectric + in-memory Room (`@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [34])`) | `WrongAnswerRoomTest`, `TableMasteryRoomTest`, `HallOfFameRoomTest`, `GugudanDatabaseMigrationTest` |
+| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest`, `HallOfFameRulesTest`, `SpeedRankingRulesTest`, `SpeedStopwatchTest`, `SpeedRankingSessionTest` |
+| `data` (DAO 트랜잭션 로직 · Repository 매핑) | `FakeWrongAnswerDao`·`FakeHallOfFameDao`·`FakeSpeedRankingDao`(메모리 구현)로 SQL 없이 규칙 검증 | `WrongAnswerDaoTest`, `WrongAnswerRepositoryTest`, `HallOfFameRepositoryTest`, `SpeedRankingRepositoryTest` |
+| `data/local` (실제 SQL · 영속성) | Robolectric + in-memory Room (`@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [34])`) | `WrongAnswerRoomTest`, `TableMasteryRoomTest`, `HallOfFameRoomTest`, `SpeedRankingRoomTest`, `GugudanDatabaseMigrationTest` |
 | `data/feedback` · 설정 영속성 | Robolectric + 실제 `SharedPreferences` | `FeedbackSettingsRepositoryTest`, `HallOfFameNicknameRepositoryTest` |
 | `ui` | 컴포즈 UI 테스트 없음. 상태 전이는 `model`의 확장 함수(`startPracticeForDan`, `startReviewSession`)로 빼서 단위 테스트 | `MultiplicationTableTest`, `WrongAnswerReviewTest` |
 
 - 무작위성이 끼는 로직은 `Random(seed)`를 인자로 주입해 재현 가능하게 테스트합니다(`GugudanEngine.generateQuestion(random = Random(42))`).
+- 시간이 끼는 로직은 `ElapsedTimeSource`를 가짜 시계로 바꿔 테스트합니다(`SpeedStopwatchTest`). `SystemClock`을 직접 호출하는 코드를 테스트에 넣지 마세요.
 - 새 상태 전이는 가능하면 `model/`의 순수 확장 함수로 구현해 테스트를 붙입니다. ViewModel에만 있는 로직은 테스트하기 어렵습니다.
 - 로직 변경과 테스트는 **같은 PR**에 넣습니다.
 

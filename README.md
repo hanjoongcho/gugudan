@@ -5,13 +5,13 @@
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 
-2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있고, 60초 타임어택 결과는 닉네임과 함께 기기 안 명예의 전당에 남겨 연습 범위·답 입력 방식별 Top 10을 겨룰 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
+2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있고, 60초 타임어택 결과는 닉네임과 함께 기기 안 명예의 전당에 남겨 연습 범위·답 입력 방식별 Top 10을 겨룰 수 있습니다. 단별 연습·랜덤 퀴즈를 10문제 모두 맞혀 끝내면 소요 시간을 재어 같은 명예의 전당의 최단시간 Top 10에도 남길 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
 
 ## 다운로드
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.6.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.6.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.7.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.7.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
 - 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
 - 최소 지원 버전은 Android 8.0(API 26)입니다.
 
@@ -56,8 +56,16 @@
 
 - **4개 조합별 Top 10** — 60초 타임어택 결과를 연습 범위(`2~9단` / `10~19단`) × 답 입력 방식(`4지선다` / `직접 입력`) 4개 조합으로 나눠 각각 Top 10을 기기 안 Room DB(`gugudan.db`의 `hall_of_fame_entries` 테이블)에 저장합니다. 점수가 높은 순서로 정렬하고, 점수가 같으면 정확도 → 최대 콤보 → 먼저 달성한 시각 순으로 순위를 정합니다.
 - **결과 화면에서 닉네임 등록** — 타임어택이 0점보다 높게 끝나면 결과 화면에 `명예의 전당 등록` 카드가 나타납니다. 닉네임(최대 12자)을 입력해 `등록하기`를 누르면 순위를 알려 주고, 마지막에 입력한 닉네임은 `SharedPreferences`(`gugudan_prefs` / `hall_of_fame_nickname`)에 저장되어 다음 등록 때 미리 채워집니다. 한 판은 한 번만 등록할 수 있고, Top 10에 들지 못하면 점수와 함께 그 사실만 안내합니다.
-- **명예의 전당 화면** — 홈의 `명예의 전당` 카드로 들어가 `2~9단`/`10~19단`과 `4지선다`/`직접 입력` 필터 탭을 바꿔 가며 Top 10을 봅니다. 각 항목에 순위, 닉네임, 점수, 정확도, 최대 콤보, 달성 날짜가 기기 로케일에 맞춰 표시되고, 기록이 없으면 빈 상태 안내가 나옵니다.
-- **기록 초기화** — 화면 아래 `기록 전체 지우기`는 확인 다이얼로그를 거쳐 지금 고른 조합의 Top 10만 지웁니다. 오답 노트·단별 정복 기록은 그대로 남습니다.
+- **명예의 전당 화면** — 홈의 `명예의 전당` 카드로 들어가면 화면 위쪽 탭에서 `60초 타임어택`과 `10문제 최단시간` 보드를 전환하고, `2~9단`/`10~19단`과 `4지선다`/`직접 입력` 필터를 바꿔 가며 Top 10을 봅니다. 각 항목에 순위, 닉네임, 점수, 정확도, 최대 콤보, 달성 날짜가 기기 로케일에 맞춰 표시되고, 기록이 없으면 빈 상태 안내가 나옵니다.
+- **기록 초기화** — 화면 아래 `기록 전체 지우기`는 확인 다이얼로그를 거쳐 지금 고른 보드·조합의 Top 10만 지웁니다. 오답 노트·단별 정복 기록은 그대로 남습니다.
+
+### 10문제 최단시간 랭킹
+
+- **소요 시간 측정** — 단별 연습·랜덤 퀴즈(10문제)를 시작하면 플레이 화면 상단에 소요 시간이 `0.0초`부터 0.1초 단위로 표시됩니다. 시간은 첫 문제가 나온 순간부터 마지막 문제의 답을 제출한 순간까지 세고, 정답 피드백을 기다리는 시간은 넣지 않습니다. 기기 시간을 바꿔도 기록이 튀지 않도록 부팅 후 흐른 시간(`SystemClock.elapsedRealtime()`)을 쓰는 단조 시계로 잽니다.
+- **10문제 만점(10/10)만 등록** — 오답을 누르며 빨리 끝내는 꼼수를 막기 위해, 10문제를 **모두 맞혔을 때만** 최단시간 랭킹에 등록할 수 있습니다. 오답이 섞이면 결과 화면에 이번 소요 시간은 그대로 보여 주고, 10문제를 모두 맞혀야 등록할 수 있다고 안내합니다.
+- **결과 화면** — 이번 판의 소요 시간과 모드를 카드로 보여 주고, 10문제를 모두 맞혔으면 닉네임을 입력해 랭킹에 남깁니다. 등록한 기록이 1위면 `최단시간 신기록!` 배지가 함께 나오고, Top 10 밖이면 그 사실만 안내합니다. 닉네임은 60초 타임어택과 같은 최근 닉네임(`SharedPreferences` / `hall_of_fame_nickname`)을 함께 씁니다.
+- **4개 조합별 Top 10** — 연습 범위(`2~9단` / `10~19단`) × 답 입력 방식(`4지선다` / `직접 입력`) 4개 조합마다 Top 10을 기기 안 Room DB(`gugudan.db`의 `speed_ranking_entries` 테이블)에 저장합니다. 소요 시간이 짧은 순서로 정렬하고, 시간이 같으면 먼저 달성한 시각 순으로 순위를 정합니다.
+- **명예의 전당에서 함께 조회** — 명예의 전당 화면 위쪽 탭에서 `10문제 최단시간`을 고르면 범위·입력 방식 필터에 맞는 최단시간 Top 10이 순위, 닉네임, 모드(`단별 연습`/`랜덤 퀴즈`), 달성 날짜, 소요 시간과 함께 표시됩니다.
 
 ### 소리 · 진동 피드백
 
@@ -102,7 +110,7 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
 | 패키지 | `me.blog.korn123.gugudan` |
-| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트·단별 정복·명예의 전당 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 3, `MIGRATION_1_2`·`MIGRATION_2_3`). |
+| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트·단별 정복·명예의 전당·최단시간 랭킹 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 4, `MIGRATION_1_2`·`MIGRATION_2_3`·`MIGRATION_3_4`). |
 | 피드백 | `SoundPool`(합성 WAV `res/raw/sfx_*.wav`) + `VibrationEffect`, 설정은 `SharedPreferences` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) |
 | 다국어 | 화면 문구는 `res/values/strings.xml`(한국어)·`res/values-en/strings.xml`(영어)에 1:1로 분리하고 Compose `stringResource()`·`pluralStringResource()`로 참조합니다. |
@@ -119,7 +127,8 @@ gugudan/
 │   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
 │   │       ├── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
 │   │       ├── 2.json                       # 단별 정복 테이블 추가 버전
-│   │       └── 3.json                       # 명예의 전당 테이블 추가 버전
+│   │       ├── 3.json                       # 명예의 전당 테이블 추가 버전
+│   │       └── 4.json                       # 10문제 최단시간 랭킹 테이블 추가 버전
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
@@ -129,28 +138,37 @@ gugudan/
 │       │   │   ├── data/
 │       │   │   │   ├── WrongAnswerRepository.kt  # 오답 저장·복습 해제·전체 비우기
 │       │   │   │   ├── TableMasteryRepository.kt # 단별 최고 별점·정확도 기록
+│       │   │   │   ├── HallOfFameRepository.kt   # 60초 타임어택 기록 등록·Top 10 조회·초기화
+│       │   │   │   ├── HallOfFameNicknameRepository.kt # 최근 등록 닉네임 저장 (SharedPreferences)
+│       │   │   │   ├── SpeedRankingRepository.kt # 10문제 최단시간 기록 등록·Top 10 조회·초기화
+│       │   │   │   ├── SystemElapsedTimeSource.kt # 부팅 후 흐른 시간 기반 단조 시계
 │       │   │   │   ├── feedback/
 │       │   │   │   │   ├── FeedbackPlayer.kt     # SoundPool·VibrationEffect로 소리·진동 재생
 │       │   │   │   │   └── FeedbackSettingsRepository.kt # 소리·진동 설정 저장 (SharedPreferences)
 │       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 3, 1→2·2→3 마이그레이션)
+│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 4, 1→2·2→3·3→4 마이그레이션)
 │       │   │   │       ├── WrongAnswerDao.kt     # 오답 노트 SQL 쿼리
 │       │   │   │       ├── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
 │       │   │   │       ├── TableMasteryDao.kt    # 단별 정복 기록 SQL 쿼리
 │       │   │   │       ├── TableMasteryEntity.kt # 단별 정복 엔티티 (키 dan)
 │       │   │   │       ├── HallOfFameDao.kt      # 명예의 전당 순위 조회·Top 10 유지 SQL
-│       │   │   │       └── HallOfFameEntryEntity.kt # 명예의 전당 기록 엔티티 (자동 증가 id)
+│       │   │   │       ├── HallOfFameEntryEntity.kt # 명예의 전당 기록 엔티티 (자동 증가 id)
+│       │   │   │       ├── SpeedRankingDao.kt    # 최단시간 순위 조회·Top 10 유지 SQL
+│       │   │   │       └── SpeedRankingEntryEntity.kt # 최단시간 기록 엔티티 (자동 증가 id)
 │       │   │   ├── domain/
 │       │   │   │   ├── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
 │       │   │   │   ├── FeedbackRules.kt      # 정답·오답·콤보·신기록 피드백 판정 규칙
 │       │   │   │   ├── TableMasteryRules.kt  # 단별 별점 기준·최고 기록 갱신 규칙
 │       │   │   │   ├── HallOfFameRules.kt    # 명예의 전당 순위 정렬·Top 10 컷오프·닉네임 규칙
+│       │   │   │   ├── SpeedRankingRules.kt  # 최단시간 만점 조건·소요 시간 포맷·순위 정렬·Top 10 규칙
+│       │   │   │   ├── SpeedStopwatch.kt     # 단조 시계(ElapsedTimeSource) 기반 소요 시간 측정
 │       │   │   │   └── WrongAnswerReview.kt  # 복습 문제 구성 규칙 (중복 제거·최대 10문제)
 │       │   │   ├── model/
 │       │   │   │   ├── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
 │       │   │   │   ├── FeedbackSettings.kt   # 피드백 종류·소리/진동 설정·재생 계획 모델
 │       │   │   │   ├── TableMastery.kt       # 단별 최고 별점·정확도 모델
 │       │   │   │   ├── HallOfFame.kt         # 명예의 전당 기록·조합·등록 결과 모델
+│       │   │   │   ├── SpeedRanking.kt       # 최단시간 기록·조합·등록 결과 모델
 │       │   │   │   └── WrongAnswerSummary.kt # 오답 노트 화면용 요약 모델
 │       │   │   └── ui/
 │       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 명예의 전당 / 플레이 / 결과 화면
@@ -159,17 +177,23 @@ gugudan/
 │       │   └── res/                          # 화면 문구(한/영), 아이콘, 테마, 효과음(raw/sfx_*.wav)
 │       └── test/java/me/blog/korn123/gugudan/
 │           ├── FakeHallOfFameDao.kt          # 명예의 전당 DAO 테스트용 페이크 구현
+│           ├── FakeSpeedRankingDao.kt        # 최단시간 랭킹 DAO 테스트용 페이크 구현
 │           ├── FakeTableMasteryDao.kt        # 단별 정복 DAO 테스트용 페이크 구현
 │           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현
 │           ├── FeedbackRulesTest.kt          # 정답·오답·콤보·신기록 피드백 판정 테스트
 │           ├── FeedbackSettingsRepositoryTest.kt # 소리·진동 설정 저장·유지 테스트
-│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2·2→3 마이그레이션 테스트
+│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2·2→3·3→4 마이그레이션 테스트
 │           ├── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
 │           ├── HallOfFameNicknameRepositoryTest.kt # 최근 닉네임 저장·정규화 테스트
 │           ├── HallOfFameRepositoryTest.kt   # 명예의 전당 등록·Top 10 유지·조합 분리 테스트
 │           ├── HallOfFameRoomTest.kt         # Robolectric 위 명예의 전당 영속성 테스트
 │           ├── HallOfFameRulesTest.kt        # 순위 정렬·Top 10 컷오프·닉네임 규칙 테스트
 │           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
+│           ├── SpeedRankingRepositoryTest.kt # 최단시간 등록·Top 10 유지·조합 분리 테스트
+│           ├── SpeedRankingRoomTest.kt       # Robolectric 위 최단시간 영속성 테스트
+│           ├── SpeedRankingRulesTest.kt      # 소요 시간 포맷·10/10 만점 조건·정렬·Top 10 테스트
+│           ├── SpeedRankingSessionTest.kt    # 최단시간 측정·등록 가능 상태 판정 테스트
+│           ├── SpeedStopwatchTest.kt         # 단조 시계 기반 소요 시간 측정 테스트
 │           ├── TableMasteryRepositoryTest.kt # 단별 최고 기록 갱신·매핑 테스트
 │           ├── TableMasteryRoomTest.kt       # Robolectric 위 단별 정복 영속성 테스트
 │           ├── TableMasteryRulesTest.kt      # 별점 기준·퇴행 방지 규칙 테스트
@@ -218,7 +242,7 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 7`, `versionName v0.6.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 8`, `versionName v0.7.0`으로 빌드됩니다.
 
 ```bash
 ./gradlew assembleRelease -PversionCode=8 -PversionName=v0.6.1
