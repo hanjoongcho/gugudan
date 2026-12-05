@@ -1,4 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">구구단 게임</string>
+
+    <!-- 단별 정복 · 별점 -->
+    <string name="home_mastery_title">단별 정복 별</string>
+    <string name="home_mastery_count">%1$d / %2$d</string>
+    <string name="result_mastery_title">%1$d단 정복</string>
+    <string name="result_mastery_accuracy">이번 정확도 %1$d%% · 최고 %2$d%%</string>
+    <string name="result_mastery_new_best">최고 기록 갱신!</string>
+    <string name="result_mastery_total">모은 별 %1$d / %2$d</string>
 </resources>

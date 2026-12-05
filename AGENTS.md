@@ -30,8 +30,8 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 (`sourceCompatibility`/`targetCompatibility` 17) | `gradle/wrapper/gradle-wrapper.properties`, `app/build.gradle.kts` |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 | `app/build.gradle.kts` |
 | 네임스페이스 | `me.blog.korn123.gugudan` (`applicationId` 동일) | `app/build.gradle.kts` |
-| 버전 | `versionCode` 3 / `versionName` 0.2.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
-| 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
+| 버전 | `versionCode` 4 / `versionName` 0.3.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
+| 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` (DB 버전 2, `MIGRATION_1_2`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
 | 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`) | `GugudanViewModel.kt` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) | `gradle/libs.versions.toml` |
 | CI | GitHub Actions — `v*` 태그 푸시 시 `./gradlew testDebugUnitTest assembleRelease` 후 서명 APK를 Release에 첨부 | `.github/workflows/gugudan-release-apk.yml` |
@@ -57,24 +57,31 @@ app/src/main/java/me/blog/korn123/gugudan/
 ├── model/                         # 순수 Kotlin 데이터 모델 · 상수 · 화면 상태
 │   ├── GugudanModels.kt           # TABLE_RANGE, MULTIPLIER_RANGE, GameMode, InputMode,
 │   │                              #   Question, AnswerRecord, MultiplicationRow, Screen,
-│   │                              #   FeedbackState, GugudanUiState, startPracticeForDan, startReviewSession
+│   │                              #   FeedbackState, GugudanUiState, startPracticeForDan, startReviewSession,
+│   │                              #   completedPracticeDan
+│   ├── TableMastery.kt            # 단별 최고 별점·정확도 모델(TableMastery, TableMasteryUpdate)
 │   └── WrongAnswerSummary.kt      # 오답 노트 화면용 요약 모델
 ├── domain/                        # 순수 Kotlin 비즈니스 규칙 (Android 의존 없음)
 │   ├── GugudanEngine.kt           # 문제·보기 생성, 점수 계산, DEFAULT_QUIZ_COUNT, TIME_ATTACK_SECONDS
+│   ├── TableMasteryRules.kt       # 단별 별점 기준·최고 기록 갱신 규칙
 │   └── WrongAnswerReview.kt       # WrongAnswerRules, buildReviewQuestions
 ├── data/
 │   ├── WrongAnswerRepository.kt   # 인터페이스 + DefaultWrongAnswerRepository + toSummary() 매퍼
+│   ├── TableMasteryRepository.kt  # 인터페이스 + DefaultTableMasteryRepository + Entity↔Model 매퍼
 │   └── local/
-│       ├── GugudanDatabase.kt     # @Database(version = 1, exportSchema = true), getInstance()
+│       ├── GugudanDatabase.kt     # @Database(version = 2, exportSchema = true), MIGRATION_1_2, getInstance()
 │       ├── WrongAnswerDao.kt      # abstract class DAO (Flow 조회 · suspend 쓰기 · @Transaction)
-│       └── WrongAnswerEntity.kt   # @Entity("wrong_answers"), 복합 기본키 (left, right)
+│       ├── WrongAnswerEntity.kt   # @Entity("wrong_answers"), 복합 기본키 (left, right)
+│       ├── TableMasteryDao.kt     # abstract class DAO (단별 정복 기록)
+│       └── TableMasteryEntity.kt  # @Entity("table_mastery"), 기본키 dan
 └── ui/
     ├── GugudanApp.kt              # 루트 Stateful 컴포저블 + private Stateless 화면들
     ├── GugudanViewModel.kt        # 게임 진행 · 타이머 · 최고 점수 · 오답 노트 연동
     └── theme/Theme.kt             # 색 토큰 + Material 3 colorScheme
 
 app/src/test/java/me/blog/korn123/gugudan/   # 단위 테스트 (JVM · Robolectric)
-app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/1.json   # Room 스키마 내보내기
+app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/1.json   # Room 스키마 내보내기 (버전 1)
+app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/2.json   # Room 스키마 내보내기 (버전 2 · table_mastery 추가)
 ```
 
 ---
@@ -209,6 +216,7 @@ model  →  (없음)
 - 조회는 `Flow<T>`(관찰) 또는 `suspend`(단발), 쓰기는 `suspend`입니다. 블로킹 DB 호출을 UI 스레드에서 하지 않습니다. 현재 앱 코드에 `Dispatchers.IO` 직접 사용은 없고, suspend DAO가 Room 실행기에 맡깁니다.
 - `allowMainThreadQueries()`는 **테스트에서만**(`WrongAnswerRoomTest`) 허용합니다.
 - 테이블 `wrong_answers`의 기본키는 `(left, right)` 복합키입니다. 같은 문제는 한 행만 유지하고 `wrong_count`·`review_correct_streak`·`is_active`로 이력을 관리합니다.
+- 테이블 `table_mastery`는 단(`dan`) 하나당 한 행이고, `best_accuracy`·`best_stars`는 최고값만 유지해 연습이 더 나빠도 내려가지 않습니다. 갱신 규칙은 `domain/TableMasteryRules.kt`에 있습니다.
 
 ### 5.3 SharedPreferences
 

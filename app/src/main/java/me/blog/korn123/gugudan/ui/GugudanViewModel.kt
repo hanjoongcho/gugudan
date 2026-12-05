@@ -14,10 +14,13 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import me.blog.korn123.gugudan.GugudanApplication
+import me.blog.korn123.gugudan.data.DefaultTableMasteryRepository
 import me.blog.korn123.gugudan.data.DefaultWrongAnswerRepository
+import me.blog.korn123.gugudan.data.TableMasteryRepository
 import me.blog.korn123.gugudan.data.WrongAnswerRepository
 import me.blog.korn123.gugudan.data.local.GugudanDatabase
 import me.blog.korn123.gugudan.domain.GugudanEngine
+import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
 import me.blog.korn123.gugudan.model.FeedbackState
@@ -28,12 +31,14 @@ import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.TABLE_RANGE
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
+import me.blog.korn123.gugudan.model.completedPracticeDan
 import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
 
 class GugudanViewModel @JvmOverloads constructor(
     application: Application,
     private val wrongAnswerRepository: WrongAnswerRepository = application.defaultWrongAnswerRepository(),
+    private val tableMasteryRepository: TableMasteryRepository = application.defaultTableMasteryRepository(),
 ) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -44,6 +49,16 @@ class GugudanViewModel @JvmOverloads constructor(
             ),
         )
     val uiState: StateFlow<GugudanUiState> = _uiState.asStateFlow()
+
+    init {
+        // 저장된 단별 정복 기록을 화면 상태에 반영합니다(단일 진실 공급원은 _uiState).
+        viewModelScope.launch {
+            tableMasteryRepository.observeAll().collect { masteries ->
+                val byDan = masteries.associateBy { it.dan }
+                _uiState.update { state -> state.copy(tableMasteries = byDan) }
+            }
+        }
+    }
 
     /** 오답 노트에 표시할 활성 오답 목록입니다. */
     val activeWrongAnswers: StateFlow<List<WrongAnswerSummary>> =
@@ -191,6 +206,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 isNewBestScore = false,
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
+                lastMasteryResult = null,
             )
         }
 
@@ -424,6 +440,14 @@ class GugudanViewModel @JvmOverloads constructor(
         timerJob?.cancel()
         advanceJob?.cancel()
 
+        val finishedState = _uiState.value
+        val practiceDan = finishedState.completedPracticeDan()
+        val practiceAccuracy =
+            TableMasteryRules.accuracy(
+                correctCount = finishedState.correctCount,
+                totalCount = finishedState.records.size,
+            )
+
         _uiState.update { state ->
             var newBest = state.bestTimeAttackScore
             var isNewBest = false
@@ -438,7 +462,19 @@ class GugudanViewModel @JvmOverloads constructor(
                 keypadInput = "",
                 bestTimeAttackScore = newBest,
                 isNewBestScore = isNewBest,
+                lastMasteryResult = null,
             )
+        }
+
+        if (practiceDan != null) {
+            viewModelScope.launch {
+                val update =
+                    tableMasteryRepository.recordPractice(
+                        dan = practiceDan,
+                        accuracy = practiceAccuracy,
+                    )
+                _uiState.update { state -> state.copy(lastMasteryResult = update) }
+            }
         }
     }
 
@@ -457,3 +493,7 @@ class GugudanViewModel @JvmOverloads constructor(
 private fun Application.defaultWrongAnswerRepository(): WrongAnswerRepository =
     (this as? GugudanApplication)?.wrongAnswerRepository
         ?: DefaultWrongAnswerRepository(GugudanDatabase.getInstance(this).wrongAnswerDao())
+
+private fun Application.defaultTableMasteryRepository(): TableMasteryRepository =
+    (this as? GugudanApplication)?.tableMasteryRepository
+        ?: DefaultTableMasteryRepository(GugudanDatabase.getInstance(this).tableMasteryDao())

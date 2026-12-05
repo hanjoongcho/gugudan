@@ -9,7 +9,7 @@
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.1.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.1.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
+- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.2.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.2.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
 - 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
 - 최소 지원 버전은 Android 8.0(API 26)입니다.
 
@@ -39,6 +39,14 @@
 - **랜덤 퀴즈 (10문제)** — 2단부터 9단 전체에서 무작위로 10문제가 출제됩니다.
 - **60초 타임어택** — 60초 동안 문제가 계속 이어지고, 남은 시간 10초 이하가 되면 시간 배지가 빨간색으로 강조됩니다. 최고 점수는 `SharedPreferences`(`gugudan_prefs` / `best_time_attack_score`)에 저장되어 홈 화면 카드에 표시되고, 기록을 갱신하면 결과 화면 제목이 `신기록 달성!`으로 바뀝니다.
 - 단별 연습·랜덤 퀴즈는 10문제를 모두 풀면 자동으로 결과 화면으로 이동합니다.
+
+### 단별 정복 · 별점
+
+- 한 단만 골라 10문제를 끝까지 풀면 정확도에 따라 그 단의 별을 받아요. 100% `★★★`, 80% 이상 `★★☆`, 그 외에는 완료한 것만으로 `★☆☆`입니다.
+- 별점과 최고 정확도는 그 단의 최고 기록으로 기기 안 Room DB(`gugudan.db`의 `table_mastery` 테이블)에 저장돼요. 다음 연습이 더 낮은 정확도로 끝나도 이미 받은 별과 최고 정확도는 내려가지 않고 연습 횟수만 늘어납니다.
+- 홈 화면의 `2단`~`9단` 선택 칩에 그 단에 받은 별이 함께 보이고, 칩 아래에 2~9단 전체에서 모은 별(`N / 24`)과 진행률 막대가 표시돼요.
+- 단별 연습 결과 화면에는 `N단 정복` 카드로 이번 정확도·최고 정확도·최고 기록 갱신 여부와 모은 별 합계를 함께 보여 줍니다.
+- 여러 단을 한꺼번에 고른 연습, 랜덤 퀴즈, 60초 타임어택, 오답 집중 연습은 한 단의 정확도를 매길 수 없어 별점에 반영되지 않아요.
 
 ### 답 입력 방식
 
@@ -77,7 +85,7 @@
 | 빌드 | Android Gradle Plugin 9.4.1, Gradle 9.6.0, JDK 17 |
 | SDK | `compileSdk` 37 / `targetSdk` 37 / `minSdk` 26 |
 | 패키지 | `me.blog.korn123.gugudan` |
-| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트를 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다. |
+| 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트와 단별 정복 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 2). |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1 (`app/src/test`) |
 | CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
 | 라이선스 | GPL-3.0 |
@@ -90,24 +98,30 @@ gugudan/
 │   ├── build.gradle.kts                     # 앱 모듈 설정 (SDK, 릴리스 서명, 버전, 의존성)
 │   ├── schemas/
 │   │   └── me.blog.korn123.gugudan.data.local.GugudanDatabase/
-│   │       └── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
+│   │       ├── 1.json                       # Room 스키마 내보내기 (마이그레이션 이력)
+│   │       └── 2.json                       # 단별 정복 테이블 추가 버전
 │   └── src/
 │       ├── main/
 │       │   ├── AndroidManifest.xml
 │       │   ├── java/me/blog/korn123/gugudan/
-│       │   │   ├── GugudanApplication.kt     # Room DB·오답 노트 Repository 생성
+│       │   │   ├── GugudanApplication.kt     # Room DB·오답 노트·단별 정복 Repository 생성
 │       │   │   ├── MainActivity.kt           # Compose 진입점, ViewModel 연결
 │       │   │   ├── data/
 │       │   │   │   ├── WrongAnswerRepository.kt  # 오답 저장·복습 해제·전체 비우기
+│       │   │   │   ├── TableMasteryRepository.kt # 단별 최고 별점·정확도 기록
 │       │   │   │   └── local/
-│       │   │   │       ├── GugudanDatabase.kt    # Room DB (`wrong_answers`, version 1)
+│       │   │   │       ├── GugudanDatabase.kt    # Room DB (version 2, 1→2 마이그레이션)
 │       │   │   │       ├── WrongAnswerDao.kt     # 오답 노트 SQL 쿼리
-│       │   │   │       └── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
+│       │   │   │       ├── WrongAnswerEntity.kt  # 오답 노트 엔티티 (복합 키 left·right)
+│       │   │   │       ├── TableMasteryDao.kt    # 단별 정복 기록 SQL 쿼리
+│       │   │   │       └── TableMasteryEntity.kt # 단별 정복 엔티티 (키 dan)
 │       │   │   ├── domain/
 │       │   │   │   ├── GugudanEngine.kt      # 문제·보기 생성, 점수 계산 규칙
+│       │   │   │   ├── TableMasteryRules.kt  # 단별 별점 기준·최고 기록 갱신 규칙
 │       │   │   │   └── WrongAnswerReview.kt  # 복습 문제 구성 규칙 (중복 제거·최대 10문제)
 │       │   │   ├── model/
 │       │   │   │   ├── GugudanModels.kt      # 게임 모드·입력 방식·화면·UI 상태
+│       │   │   │   ├── TableMastery.kt       # 단별 최고 별점·정확도 모델
 │       │   │   │   └── WrongAnswerSummary.kt # 오답 노트 화면용 요약 모델
 │       │   │   └── ui/
 │       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 플레이 / 결과 화면
@@ -115,9 +129,15 @@ gugudan/
 │       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
 │       │   └── res/                          # 앱 이름(한/영), 아이콘, 테마 리소스
 │       └── test/java/me/blog/korn123/gugudan/
+│           ├── FakeTableMasteryDao.kt        # 단별 정복 DAO 테스트용 페이크 구현
 │           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현
+│           ├── GugudanDatabaseMigrationTest.kt # 버전 1→2 마이그레이션 테스트
 │           ├── GugudanEngineTest.kt          # 문제 생성·점수 계산 단위 테스트
 │           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
+│           ├── TableMasteryRepositoryTest.kt # 단별 최고 기록 갱신·매핑 테스트
+│           ├── TableMasteryRoomTest.kt       # Robolectric 위 단별 정복 영속성 테스트
+│           ├── TableMasteryRulesTest.kt      # 별점 기준·퇴행 방지 규칙 테스트
+│           ├── TableMasterySessionTest.kt    # 단별 연습 완료 판정 테스트
 │           ├── WrongAnswerDaoTest.kt         # 오답 누적·재활성화·복습 해제·정렬 테스트
 │           ├── WrongAnswerRepositoryTest.kt  # Entity→Summary 매핑 테스트
 │           ├── WrongAnswerReviewTest.kt      # 복습 문제 구성·세션 전환 테스트
@@ -157,10 +177,10 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 3`, `versionName 0.2.0`으로 빌드됩니다.
+버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 4`, `versionName 0.3.0`으로 빌드됩니다.
 
 ```bash
-./gradlew assembleRelease -PversionCode=4 -PversionName=0.2.1
+./gradlew assembleRelease -PversionCode=5 -PversionName=0.3.1
 ```
 
 ## 릴리스 배포
@@ -168,12 +188,12 @@ export ANDROID_KEY_PASSWORD=********
 `v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
 
 ```bash
-git tag v0.2.0
-git push origin v0.2.0
+git tag v0.3.0
+git push origin v0.3.0
 ```
 
 1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
-2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.2.0` → `versionName 0.2.0`)
+2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.3.0` → `versionName 0.3.0`)
 3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
 
 워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
