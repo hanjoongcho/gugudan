@@ -72,6 +72,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import me.blog.korn123.gugudan.R
@@ -561,7 +562,12 @@ private fun TableScopeSelector(
                 onClick = { onSelectScope(scope) },
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = scopes.size),
             ) {
-                Text(stringResource(scope.scopeLabelRes()))
+                Text(
+                    text = stringResource(scope.scopeLabelRes()),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
         }
     }
@@ -900,12 +906,16 @@ private fun InputModeSelector(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
             ) {
                 Text(
-                    stringResource(
-                        when (mode) {
-                            InputMode.MULTIPLE_CHOICE -> R.string.input_mode_multiple_choice
-                            InputMode.KEYPAD -> R.string.input_mode_keypad
-                        },
-                    ),
+                    text =
+                        stringResource(
+                            when (mode) {
+                                InputMode.MULTIPLE_CHOICE -> R.string.input_mode_multiple_choice
+                                InputMode.KEYPAD -> R.string.input_mode_keypad
+                            },
+                        ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
@@ -1096,12 +1106,16 @@ private fun HallOfFameBoardTypeSelector(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = types.size),
             ) {
                 Text(
-                    stringResource(
-                        when (type) {
-                            HallOfFameBoardType.TIME_ATTACK -> R.string.hall_of_fame_board_time_attack
-                            HallOfFameBoardType.SPEED_RANKING -> R.string.hall_of_fame_board_speed_ranking
-                        },
-                    ),
+                    text =
+                        stringResource(
+                            when (type) {
+                                HallOfFameBoardType.TIME_ATTACK -> R.string.hall_of_fame_board_time_attack
+                                HallOfFameBoardType.SPEED_RANKING -> R.string.hall_of_fame_board_speed_ranking
+                            },
+                        ),
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
                 )
             }
         }
