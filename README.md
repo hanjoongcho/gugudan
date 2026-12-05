@@ -3,7 +3,7 @@
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 
-2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있습니다.
+2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
 
 ## 다운로드
 
@@ -96,6 +96,7 @@
 | 데이터 | Room 2.8.5 (`room-runtime`·`room-ktx`·`room-compiler`) + KSP 2.3.15 — 오답 노트와 단별 정복 기록을 `gugudan.db`에 영구 저장하고 `app/schemas`에 스키마를 내보냅니다(현재 DB 버전 2). |
 | 피드백 | `SoundPool`(합성 WAV `res/raw/sfx_*.wav`) + `VibrationEffect`, 설정은 `SharedPreferences` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1 (`app/src/test`) |
+| 다국어 | 화면 문구는 `res/values/strings.xml`(한국어)·`res/values-en/strings.xml`(영어)에 1:1로 분리하고 Compose `stringResource()`·`pluralStringResource()`로 참조합니다. |
 | CI | GitHub Actions — `v*` 태그 푸시 시 테스트·서명 APK 빌드·Release 자동 배포 |
 | 라이선스 | GPL-3.0 |
 
@@ -141,7 +142,7 @@ gugudan/
 │       │   │       ├── GugudanApp.kt         # 홈 / 구구단 표 / 오답 노트 / 플레이 / 결과 화면
 │       │   │       ├── GugudanViewModel.kt   # 게임 진행, 타이머, 최고 점수·오답 노트 연동
 │       │   │       └── theme/Theme.kt        # 색상 및 Material 3 테마
-│       │   └── res/                          # 앱 이름(한/영), 아이콘, 테마, 효과음(raw/sfx_*.wav)
+│       │   └── res/                          # 화면 문구(한/영), 아이콘, 테마, 효과음(raw/sfx_*.wav)
 │       └── test/java/me/blog/korn123/gugudan/
 │           ├── FakeTableMasteryDao.kt        # 단별 정복 DAO 테스트용 페이크 구현
 │           ├── FakeWrongAnswerDao.kt         # DAO 테스트용 페이크 구현

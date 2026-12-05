@@ -65,6 +65,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -89,6 +90,7 @@ import me.blog.korn123.gugudan.ui.theme.WrongRed
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 @Composable
 fun GugudanApp(
@@ -234,7 +236,7 @@ private fun HomeScreen(
                 verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
-                    text = "구구단 게임",
+                    text = stringResource(R.string.app_name),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -281,12 +283,12 @@ private fun HomeScreen(
                     )
                     Column {
                         Text(
-                            text = "타임어택 최고 점수",
+                            text = stringResource(R.string.home_best_score_label),
                             style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
                         Text(
-                            text = "${state.bestTimeAttackScore}점",
+                            text = stringResource(R.string.home_best_score_value, state.bestTimeAttackScore),
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -310,26 +312,26 @@ private fun HomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "게임 모드",
+                text = stringResource(R.string.home_game_mode_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             ModeOptionCard(
-                title = "단별 연습",
-                description = "원하는 단만 골라서 10문제 연습",
+                title = stringResource(R.string.home_mode_stage_practice_title),
+                description = stringResource(R.string.home_mode_stage_practice_description),
                 icon = Icons.Default.Bolt,
                 selected = state.gameMode == GameMode.STAGE_PRACTICE,
                 onClick = { onSelectGameMode(GameMode.STAGE_PRACTICE) },
             )
             ModeOptionCard(
-                title = "랜덤 퀴즈",
+                title = stringResource(R.string.home_mode_random_title),
                 description = stringResource(state.tableScope.randomQuizDescriptionRes()),
                 icon = Icons.Default.Shuffle,
                 selected = state.gameMode == GameMode.RANDOM_QUIZ,
                 onClick = { onSelectGameMode(GameMode.RANDOM_QUIZ) },
             )
             ModeOptionCard(
-                title = "60초 타임어택",
+                title = stringResource(R.string.home_mode_time_attack_title),
                 description = stringResource(state.tableScope.timeAttackDescriptionRes()),
                 icon = Icons.Default.Timer,
                 selected = state.gameMode == GameMode.TIME_ATTACK,
@@ -345,12 +347,12 @@ private fun HomeScreen(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "연습할 단 선택",
+                        text = stringResource(R.string.home_table_selection_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                     )
                     TextButton(onClick = onSelectAllTables) {
-                        Text("전체 선택")
+                        Text(stringResource(R.string.home_select_all_tables))
                     }
                 }
 
@@ -371,7 +373,7 @@ private fun HomeScreen(
                                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                                 ) {
                                     Text(
-                                        text = "${table}단",
+                                        text = stringResource(R.string.table_dan_label, table),
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     if (showsStars) {
@@ -409,7 +411,7 @@ private fun HomeScreen(
 
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                text = "답 입력 방식",
+                text = stringResource(R.string.home_input_mode_title),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -419,14 +421,14 @@ private fun HomeScreen(
                     onClick = { onSelectInputMode(InputMode.MULTIPLE_CHOICE) },
                     shape = SegmentedButtonDefaults.itemShape(index = 0, count = 2),
                 ) {
-                    Text("4지선다")
+                    Text(stringResource(R.string.input_mode_multiple_choice))
                 }
                 SegmentedButton(
                     selected = state.inputMode == InputMode.KEYPAD,
                     onClick = { onSelectInputMode(InputMode.KEYPAD) },
                     shape = SegmentedButtonDefaults.itemShape(index = 1, count = 2),
                 ) {
-                    Text("직접 입력")
+                    Text(stringResource(R.string.input_mode_keypad))
                 }
             }
         }
@@ -448,7 +450,7 @@ private fun HomeScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "시작하기",
+                text = stringResource(R.string.home_start_game),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -707,7 +709,7 @@ private fun TableEntryCard(onClick: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "구구단 표",
+                    text = stringResource(R.string.table_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -762,7 +764,7 @@ private fun WrongAnswerEntryCard(
                 verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
                 Text(
-                    text = "오답 노트",
+                    text = stringResource(R.string.wrong_notes_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -770,9 +772,9 @@ private fun WrongAnswerEntryCard(
                 Text(
                     text =
                         if (count > 0) {
-                            "틀린 문제 ${count}개를 모아 다시 풀어요"
+                            pluralStringResource(R.plurals.home_wrong_notes_pending, count, count)
                         } else {
-                            "지금은 복습할 오답이 없어요"
+                            stringResource(R.string.home_wrong_notes_empty)
                         },
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.75f),
@@ -784,7 +786,7 @@ private fun WrongAnswerEntryCard(
                     color = MaterialTheme.colorScheme.primary,
                 ) {
                     Text(
-                        text = "${count}개",
+                        text = stringResource(R.string.count_items, count),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimary,
@@ -814,7 +816,14 @@ private fun TableScreen(
         remember(state.tableDan, state.tableScope) {
             GugudanEngine.multiplicationRows(state.tableDan, state.tableScope.multipliers)
         }
-    val inputModeLabel = if (state.inputMode == InputMode.MULTIPLE_CHOICE) "4지선다" else "직접 입력"
+    val inputModeLabel =
+        stringResource(
+            if (state.inputMode == InputMode.MULTIPLE_CHOICE) {
+                R.string.input_mode_multiple_choice
+            } else {
+                R.string.input_mode_keypad
+            },
+        )
 
     Column(
         modifier =
@@ -829,11 +838,11 @@ private fun TableScreen(
             IconButton(onClick = onExitToHome) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "홈으로",
+                    contentDescription = stringResource(R.string.action_back_to_home),
                 )
             }
             Text(
-                text = "구구단 표",
+                text = stringResource(R.string.table_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -844,7 +853,7 @@ private fun TableScreen(
         }
 
         Text(
-            text = "단을 고르고 식을 탭하면 강조돼요.",
+            text = stringResource(R.string.table_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp),
@@ -880,7 +889,13 @@ private fun TableScreen(
         Spacer(modifier = Modifier.height(12.dp))
 
         Text(
-            text = "${state.tableDan}단 · $inputModeLabel · 10문제",
+            text =
+                stringResource(
+                    R.string.table_summary,
+                    state.tableDan,
+                    inputModeLabel,
+                    GugudanEngine.DEFAULT_QUIZ_COUNT,
+                ),
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
@@ -904,7 +919,7 @@ private fun TableScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "이 단 연습하기",
+                text = stringResource(R.string.table_start_practice),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -931,7 +946,7 @@ private fun DanSelector(
                         onClick = { onSelect(dan) },
                         label = {
                             Text(
-                                text = "${dan}단",
+                                text = stringResource(R.string.table_dan_label, dan),
                                 fontWeight = if (selected) FontWeight.ExtraBold else FontWeight.SemiBold,
                                 textAlign = TextAlign.Center,
                                 modifier = Modifier.fillMaxWidth(),
@@ -1054,11 +1069,11 @@ private fun WrongAnswerScreen(
             IconButton(onClick = onExitToHome) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                    contentDescription = "홈으로",
+                    contentDescription = stringResource(R.string.action_back_to_home),
                 )
             }
             Text(
-                text = "오답 노트",
+                text = stringResource(R.string.wrong_notes_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -1069,7 +1084,7 @@ private fun WrongAnswerScreen(
         }
 
         Text(
-            text = "틀린 문제를 다시 풀어 맞히면 오답 노트에서 사라져요.",
+            text = stringResource(R.string.wrong_notes_description),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.padding(start = 4.dp, top = 2.dp),
@@ -1113,7 +1128,7 @@ private fun WrongAnswerScreen(
                 modifier = Modifier.align(Alignment.End),
             ) {
                 Text(
-                    text = "전체 비우기",
+                    text = stringResource(R.string.wrong_notes_clear_all),
                     color = WrongRed,
                     fontWeight = FontWeight.SemiBold,
                 )
@@ -1125,9 +1140,14 @@ private fun WrongAnswerScreen(
         Text(
             text =
                 if (wrongAnswerCount > 0) {
-                    "${wrongAnswerCount}문제 · 최대 ${WrongAnswerRules.REVIEW_QUESTION_LIMIT}문제 출제"
+                    pluralStringResource(
+                        R.plurals.wrong_notes_review_summary,
+                        wrongAnswerCount,
+                        wrongAnswerCount,
+                        WrongAnswerRules.REVIEW_QUESTION_LIMIT,
+                    )
                 } else {
-                    "복습할 오답이 없어요"
+                    stringResource(R.string.wrong_notes_none)
                 },
             style = MaterialTheme.typography.labelLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1153,7 +1173,7 @@ private fun WrongAnswerScreen(
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
-                text = "오답 집중 연습 시작",
+                text = stringResource(R.string.wrong_notes_start_review),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
@@ -1163,8 +1183,8 @@ private fun WrongAnswerScreen(
     if (showClearDialog) {
         AlertDialog(
             onDismissRequest = { showClearDialog = false },
-            title = { Text("오답 노트를 비울까요?") },
-            text = { Text("복습 목록에서만 사라지고 누적 오답 기록은 그대로 남아요.") },
+            title = { Text(stringResource(R.string.wrong_notes_clear_dialog_title)) },
+            text = { Text(stringResource(R.string.wrong_notes_clear_dialog_message)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -1172,12 +1192,16 @@ private fun WrongAnswerScreen(
                         onClearWrongAnswers()
                     },
                 ) {
-                    Text("비우기", color = WrongRed, fontWeight = FontWeight.Bold)
+                    Text(
+                        text = stringResource(R.string.wrong_notes_clear_confirm),
+                        color = WrongRed,
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearDialog = false }) {
-                    Text("취소")
+                    Text(stringResource(R.string.action_cancel))
                 }
             },
         )
@@ -1215,16 +1239,16 @@ private fun WrongAnswerSummaryCard(wrongAnswerCount: Int) {
             }
             Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = "복습할 문제",
+                    text = stringResource(R.string.wrong_notes_summary_label),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
                     text =
                         if (wrongAnswerCount > 0) {
-                            "${wrongAnswerCount}개"
+                            stringResource(R.string.count_items, wrongAnswerCount)
                         } else {
-                            "모두 복습 완료"
+                            stringResource(R.string.wrong_notes_summary_all_cleared)
                         },
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.ExtraBold,
@@ -1258,12 +1282,12 @@ private fun EmptyWrongAnswerCard(modifier: Modifier = Modifier) {
                 modifier = Modifier.size(40.dp),
             )
             Text(
-                text = "복습할 오답이 없어요",
+                text = stringResource(R.string.wrong_notes_none),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
             )
             Text(
-                text = "틀린 문제가 생기면 여기에 차곡차곡 모여요.",
+                text = stringResource(R.string.wrong_notes_empty_description),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,
@@ -1301,18 +1325,18 @@ private fun WrongAnswerCard(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    text =
-                        buildString {
-                            append("누적 ${wrongAnswer.wrongCount}회 오답")
-                            wrongAnswer.lastUserAnswer?.let { append(" · 최근 내 답 $it") }
-                        },
+                    text = wrongAnswerCountText(wrongAnswer),
                     style = MaterialTheme.typography.bodyMedium,
                     color = WrongRed.copy(alpha = 0.9f),
                     fontWeight = FontWeight.SemiBold,
                 )
                 if (wrongAnswer.lastWrongAt > 0L) {
                     Text(
-                        text = "마지막 오답 ${formatWrongAt(wrongAnswer.lastWrongAt)}",
+                        text =
+                            stringResource(
+                                R.string.wrong_answer_last_missed_at,
+                                formatWrongAt(wrongAnswer.lastWrongAt),
+                            ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1321,7 +1345,7 @@ private fun WrongAnswerCard(
             IconButton(onClick = onRelease) {
                 Icon(
                     imageVector = Icons.Default.CheckCircle,
-                    contentDescription = "복습 완료로 표시",
+                    contentDescription = stringResource(R.string.wrong_answer_mark_reviewed),
                     tint = CorrectGreen.copy(alpha = 0.85f),
                 )
             }
@@ -1414,17 +1438,35 @@ private fun starText(
     return "★".repeat(filled) + "☆".repeat(maxStars - filled)
 }
 
+/** 오답 카드의 `누적 N회 오답 · 최근 내 답 M` 문구를 로케일에 맞게 만듭니다. */
+@Composable
+private fun wrongAnswerCountText(wrongAnswer: WrongAnswerSummary): String {
+    val wrongCountText =
+        pluralStringResource(
+            R.plurals.wrong_answer_wrong_count,
+            wrongAnswer.wrongCount,
+            wrongAnswer.wrongCount,
+        )
+    val lastUserAnswer = wrongAnswer.lastUserAnswer ?: return wrongCountText
+    val lastUserAnswerText = stringResource(R.string.wrong_answer_last_user_answer, lastUserAnswer)
+    return "$wrongCountText · $lastUserAnswerText"
+}
+
+/**
+ * 오답 날짜를 기기 로케일에 맞춰 `12월 5일`(한국어) / `Dec 5`(영어)처럼 보여 줍니다.
+ * 패턴은 로케일별 최적 스켈레톤(`MMMd`)을 씁니다.
+ */
 private fun formatWrongAt(epochMillis: Long): String {
     if (epochMillis <= 0L) return "-"
+    val locale = Locale.getDefault()
     val date =
         Instant
             .ofEpochMilli(epochMillis)
             .atZone(ZoneId.systemDefault())
             .toLocalDate()
-    return date.format(WRONG_ANSWER_DATE_FORMAT)
+    val pattern = android.text.format.DateFormat.getBestDateTimePattern(locale, "MMMd")
+    return date.format(DateTimeFormatter.ofPattern(pattern, locale))
 }
-
-private val WRONG_ANSWER_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("M월 d일")
 
 @Composable
 private fun PlayScreen(
@@ -1455,7 +1497,7 @@ private fun PlayScreen(
                 IconButton(onClick = onExitToHome) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                        contentDescription = "홈으로",
+                        contentDescription = stringResource(R.string.action_back_to_home),
                     )
                 }
 
@@ -1471,17 +1513,17 @@ private fun PlayScreen(
                 horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatBadge(label = "점수", value = "${state.score}")
-                StatBadge(label = "콤보", value = "${state.combo}")
+                StatBadge(label = stringResource(R.string.play_stat_score), value = "${state.score}")
+                StatBadge(label = stringResource(R.string.play_stat_combo), value = "${state.combo}")
                 if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
                     StatBadge(
-                        label = "남은 시간",
-                        value = "${state.remainingSeconds}초",
+                        label = stringResource(R.string.play_stat_time_left),
+                        value = stringResource(R.string.play_stat_seconds, state.remainingSeconds),
                         highlight = state.remainingSeconds <= 10,
                     )
                 } else {
                     StatBadge(
-                        label = "문제",
+                        label = stringResource(R.string.play_stat_question),
                         value = "${state.questionIndex + 1}/${state.totalQuestions}",
                     )
                 }
@@ -1489,7 +1531,7 @@ private fun PlayScreen(
 
             if (state.isReviewSession) {
                 Text(
-                    text = "오답 집중 연습 · ${state.questionIndex + 1}번째 문제",
+                    text = stringResource(R.string.play_review_progress, state.questionIndex + 1),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary,
@@ -1613,9 +1655,9 @@ private fun FeedbackBanner(feedback: FeedbackState?) {
                 Text(
                     text =
                         if (feedback.isCorrect) {
-                            "정답이에요!"
+                            stringResource(R.string.play_feedback_correct)
                         } else {
-                            "아쉬워요! 정답은 ${feedback.correctAnswer}"
+                            stringResource(R.string.play_feedback_wrong, feedback.correctAnswer)
                         },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
@@ -1703,7 +1745,7 @@ private fun KeypadPanel(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 Text(
-                    text = input.ifEmpty { "답을 입력하세요" },
+                    text = input.ifEmpty { stringResource(R.string.play_keypad_placeholder) },
                     fontSize = if (input.isEmpty()) 18.sp else 28.sp,
                     fontWeight = if (input.isEmpty()) FontWeight.Medium else FontWeight.Bold,
                     color =
@@ -1762,7 +1804,7 @@ private fun KeypadPanel(
             ) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Filled.Backspace,
-                    contentDescription = "지우기",
+                    contentDescription = stringResource(R.string.play_keypad_delete),
                 )
             }
 
@@ -1792,7 +1834,7 @@ private fun KeypadPanel(
                         .height(56.dp),
             ) {
                 Text(
-                    text = "확인",
+                    text = stringResource(R.string.play_keypad_submit),
                     fontSize = 18.sp,
                     fontWeight = FontWeight.Bold,
                 )
@@ -1823,25 +1865,29 @@ private fun ResultScreen(
         Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
                 text =
-                    when {
-                        state.isReviewSession -> "오답 연습 결과"
-                        state.isNewBestScore -> "신기록 달성!"
-                        else -> "결과"
-                    },
+                    stringResource(
+                        when {
+                            state.isReviewSession -> R.string.result_title_review
+                            state.isNewBestScore -> R.string.result_title_new_record
+                            else -> R.string.result_title
+                        },
+                    ),
                 style = MaterialTheme.typography.headlineLarge,
                 fontWeight = FontWeight.ExtraBold,
                 color = MaterialTheme.colorScheme.primary,
             )
             Text(
                 text =
-                    when {
-                        state.isReviewSession && accuracy == 100 -> "전부 맞혔어요! 오답 노트가 가벼워졌어요."
-                        state.isReviewSession -> "맞힌 문제는 오답 노트에서 해제되고, 틀린 문제는 다시 모여요."
-                        total == 0 -> "다음에는 더 빠르게 도전해 보아요!"
-                        accuracy == 100 -> "완벽해요! 한 문제도 안 틀렸어요."
-                        accuracy >= 80 -> "정말 잘했어요!"
-                        else -> "조금만 더 연습하면 금방 늘 거예요!"
-                    },
+                    stringResource(
+                        when {
+                            state.isReviewSession && accuracy == 100 -> R.string.result_message_review_perfect
+                            state.isReviewSession -> R.string.result_message_review
+                            total == 0 -> R.string.result_message_time_attack_empty
+                            accuracy == 100 -> R.string.result_message_perfect
+                            accuracy >= 80 -> R.string.result_message_great
+                            else -> R.string.result_message_keep_going
+                        },
+                    ),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1860,10 +1906,22 @@ private fun ResultScreen(
                         .padding(vertical = 20.dp, horizontal = 12.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
             ) {
-                ResultMetric(label = "점수", value = "${state.score}")
-                ResultMetric(label = "정답", value = "$correct / $total")
-                ResultMetric(label = "정확도", value = "$accuracy%")
-                ResultMetric(label = "최대 콤보", value = "${state.maxCombo}")
+                ResultMetric(
+                    label = stringResource(R.string.play_stat_score),
+                    value = "${state.score}",
+                )
+                ResultMetric(
+                    label = stringResource(R.string.result_metric_correct),
+                    value = stringResource(R.string.result_metric_correct_value, correct, total),
+                )
+                ResultMetric(
+                    label = stringResource(R.string.result_metric_accuracy),
+                    value = stringResource(R.string.result_metric_accuracy_value, accuracy),
+                )
+                ResultMetric(
+                    label = stringResource(R.string.result_metric_max_combo),
+                    value = "${state.maxCombo}",
+                )
             }
         }
 
@@ -1877,7 +1935,7 @@ private fun ResultScreen(
         if (state.wrongRecords.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
-                    text = "다시 볼 문제 (${state.wrongRecords.size})",
+                    text = stringResource(R.string.result_wrong_list_title, state.wrongRecords.size),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
@@ -1904,7 +1962,7 @@ private fun ResultScreen(
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                text = "내 답: ${record.selectedAnswer}",
+                                text = stringResource(R.string.result_your_answer, record.selectedAnswer),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = WrongRed,
                                 fontWeight = FontWeight.SemiBold,
@@ -1930,7 +1988,14 @@ private fun ResultScreen(
                         .height(54.dp),
             ) {
                 Text(
-                    text = if (state.isReviewSession) "오답 노트" else "홈으로",
+                    text =
+                        stringResource(
+                            if (state.isReviewSession) {
+                                R.string.wrong_notes_title
+                            } else {
+                                R.string.action_back_to_home
+                            },
+                        ),
                     fontWeight = FontWeight.Bold,
                 )
             }
@@ -1949,7 +2014,10 @@ private fun ResultScreen(
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
-                    text = if (state.isReviewSession) "다시 연습" else "다시 하기",
+                    text =
+                        stringResource(
+                            if (state.isReviewSession) R.string.result_retry_review else R.string.result_retry,
+                        ),
                     fontWeight = FontWeight.Bold,
                 )
             }
