@@ -19,7 +19,7 @@
 
 ## 1. 프로젝트 개요 & 기술 스택
 
-2단~9단을 연습하는 오프라인 안드로이드 구구단 게임입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 게임 모드와 4지선다·직접 입력 두 가지 입력 방식을 제공하고, 틀린 문제는 Room DB에 남겨 오답 노트로 다시 풉니다. 서버·계정·네트워크가 없고 모든 상태가 기기 안에 있습니다.
+2단~9단과 확장 도전 범위 10~19단을 연습하는 오프라인 안드로이드 구구단 게임입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 게임 모드와 4지선다·직접 입력 두 가지 입력 방식을 제공하고, 틀린 문제는 Room DB에 남겨 오답 노트로 다시 풉니다. 서버·계정·네트워크가 없고 모든 상태가 기기 안에 있습니다.
 
 | 항목 | 실제 값 | 근거 파일 |
 | --- | --- | --- |
@@ -56,7 +56,8 @@ app/src/main/java/me/blog/korn123/gugudan/
 ├── GugudanApplication.kt          # 수동 DI 진입점 (Room DB → Repository 생성)
 ├── MainActivity.kt                # Compose 진입점, ViewModel 연결
 ├── model/                         # 순수 Kotlin 데이터 모델 · 상수 · 화면 상태
-│   ├── GugudanModels.kt           # TABLE_RANGE, MULTIPLIER_RANGE, GameMode, InputMode,
+│   ├── GugudanModels.kt           # TABLE_RANGE·EXTENDED_TABLE_RANGE·TableScope, MULTIPLIER_RANGE,
+│   │                              #   KEYPAD_MAX_DIGITS, GameMode, InputMode,
 │   │                              #   Question, AnswerRecord, MultiplicationRow, Screen,
 │   │                              #   FeedbackState, GugudanUiState, startPracticeForDan, startReviewSession,
 │   │                              #   completedPracticeDan
@@ -64,7 +65,7 @@ app/src/main/java/me/blog/korn123/gugudan/
 │   ├── FeedbackSettings.kt        # FeedbackCue, FeedbackSettings(토글), FeedbackPlan
 │   └── WrongAnswerSummary.kt      # 오답 노트 화면용 요약 모델
 ├── domain/                        # 순수 Kotlin 비즈니스 규칙 (Android 의존 없음)
-│   ├── GugudanEngine.kt           # 문제·보기 생성, 점수 계산, DEFAULT_QUIZ_COUNT, TIME_ATTACK_SECONDS
+│   ├── GugudanEngine.kt           # 문제·보기 생성(정답 최대 361), 점수 계산, DEFAULT_QUIZ_COUNT, TIME_ATTACK_SECONDS
 │   ├── FeedbackRules.kt           # 정답·오답·콤보 마일스톤·신기록 피드백 판정과 설정 반영(plan)
 │   ├── TableMasteryRules.kt       # 단별 별점 기준·최고 기록 갱신 규칙
 │   └── WrongAnswerReview.kt       # WrongAnswerRules, buildReviewQuestions
@@ -224,7 +225,7 @@ model  →  (없음)
 - 조회는 `Flow<T>`(관찰) 또는 `suspend`(단발), 쓰기는 `suspend`입니다. 블로킹 DB 호출을 UI 스레드에서 하지 않습니다. 현재 앱 코드에 `Dispatchers.IO` 직접 사용은 없고, suspend DAO가 Room 실행기에 맡깁니다.
 - `allowMainThreadQueries()`는 **테스트에서만**(`WrongAnswerRoomTest`) 허용합니다.
 - 테이블 `wrong_answers`의 기본키는 `(left, right)` 복합키입니다. 같은 문제는 한 행만 유지하고 `wrong_count`·`review_correct_streak`·`is_active`로 이력을 관리합니다.
-- 테이블 `table_mastery`는 단(`dan`) 하나당 한 행이고, `best_accuracy`·`best_stars`는 최고값만 유지해 연습이 더 나빠도 내려가지 않습니다. 갱신 규칙은 `domain/TableMasteryRules.kt`에 있습니다.
+- 테이블 `table_mastery`는 단(`dan`) 하나당 한 행이고, `best_accuracy`·`best_stars`는 최고값만 유지해 연습이 더 나빠도 내려가지 않습니다. 갱신 규칙은 `domain/TableMasteryRules.kt`에 있습니다. 별점은 2~9단 정복 기준이라 확장 범위(10~19단) 연습은 기록하지 않습니다(스키마 변경 없음).
 
 ### 5.3 SharedPreferences
 
@@ -248,7 +249,7 @@ model  →  (없음)
 
 | 대상 | 방식 | 참고 파일 |
 | --- | --- | --- |
-| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
+| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
 | `data` (DAO 트랜잭션 로직 · Repository 매핑) | `FakeWrongAnswerDao`(메모리 구현)로 SQL 없이 규칙 검증 | `WrongAnswerDaoTest`, `WrongAnswerRepositoryTest` |
 | `data/local` (실제 SQL · 영속성) | Robolectric + in-memory Room (`@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [34])`) | `WrongAnswerRoomTest` |
 | `data/feedback` (설정 영속성) | Robolectric + 실제 `SharedPreferences` | `FeedbackSettingsRepositoryTest` |
