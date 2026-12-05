@@ -8,7 +8,9 @@ import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.runBlocking
 import me.blog.korn123.gugudan.data.local.GugudanDatabase
 import me.blog.korn123.gugudan.data.local.HallOfFameEntryEntity
+import me.blog.korn123.gugudan.data.local.SpeedRankingEntryEntity
 import me.blog.korn123.gugudan.data.local.TableMasteryEntity
+import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.TableScope
 import org.junit.After
@@ -20,8 +22,8 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
 /**
- * DB 버전을 올릴 때 기존 오답·단별 정복 기록이 남는지 확인합니다.
- * 1→2는 단별 정복 테이블, 2→3은 명예의 전당 테이블을 더합니다.
+ * DB 버전을 올릴 때 기존 오답·단별 정복·명예의 전당 기록이 남는지 확인합니다.
+ * 1→2는 단별 정복 테이블, 2→3은 명예의 전당 테이블, 3→4는 최단시간 랭킹 테이블을 더합니다.
  */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34])
@@ -55,7 +57,7 @@ class GugudanDatabaseMigrationTest {
             val database =
                 Room
                     .databaseBuilder(context, GugudanDatabase::class.java, databaseName)
-                    .addMigrations(GugudanDatabase.MIGRATION_1_2, GugudanDatabase.MIGRATION_2_3)
+                    .addMigrations(GugudanDatabase.MIGRATION_1_2, GugudanDatabase.MIGRATION_2_3, GugudanDatabase.MIGRATION_3_4)
                     .allowMainThreadQueries()
                     .build()
 
@@ -109,7 +111,7 @@ class GugudanDatabaseMigrationTest {
             val database =
                 Room
                     .databaseBuilder(context, GugudanDatabase::class.java, databaseName)
-                    .addMigrations(GugudanDatabase.MIGRATION_1_2, GugudanDatabase.MIGRATION_2_3)
+                    .addMigrations(GugudanDatabase.MIGRATION_1_2, GugudanDatabase.MIGRATION_2_3, GugudanDatabase.MIGRATION_3_4)
                     .allowMainThreadQueries()
                     .build()
 
@@ -137,6 +139,65 @@ class GugudanDatabaseMigrationTest {
             val hallOfFame = database.hallOfFameDao().top(TableScope.EXTENDED.name, InputMode.KEYPAD.name, 10)
             assertEquals(1, hallOfFame.size)
             assertEquals(200, hallOfFame.single().score)
+
+            database.close()
+        }
+
+    @Test
+    fun migrate3To4_keepsAllRecordsAndAddsSpeedRanking() =
+        runBlocking {
+            val legacyDatabase = LegacyVersionThreeHelper(context, databaseName)
+            legacyDatabase.writableDatabase.use { db ->
+                db.execSQL(
+                    "INSERT INTO wrong_answers (`left`, `right`, wrong_count, review_correct_streak, " +
+                        "is_active, last_user_answer, last_wrong_at, updated_at) " +
+                        "VALUES (8, 9, 4, 2, 1, 63, 2100, 2200)",
+                )
+                db.execSQL(
+                    "INSERT INTO table_mastery (dan, best_accuracy, best_stars, attempt_count, last_played_at) " +
+                        "VALUES (6, 100, 3, 5, 2300)",
+                )
+                db.execSQL(
+                    "INSERT INTO hall_of_fame_entries (nickname, score, accuracy, max_combo, achieved_at, table_scope, input_mode) " +
+                        "VALUES ('은솔', 150, 90, 9, 2400, 'BASIC', 'MULTIPLE_CHOICE')",
+                )
+            }
+            legacyDatabase.close()
+
+            val database =
+                Room
+                    .databaseBuilder(context, GugudanDatabase::class.java, databaseName)
+                    .addMigrations(GugudanDatabase.MIGRATION_1_2, GugudanDatabase.MIGRATION_2_3, GugudanDatabase.MIGRATION_3_4)
+                    .allowMainThreadQueries()
+                    .build()
+
+            val wrongAnswer = database.wrongAnswerDao().getByProblem(8, 9)
+            assertEquals(4, wrongAnswer?.wrongCount)
+            assertEquals(63, wrongAnswer?.lastUserAnswer)
+
+            val mastery = database.tableMasteryDao().getByDan(6)
+            assertEquals(100, mastery?.bestAccuracy)
+            assertEquals(3, mastery?.bestStars)
+
+            val hallOfFame = database.hallOfFameDao().top(TableScope.BASIC.name, InputMode.MULTIPLE_CHOICE.name, 10)
+            assertEquals(1, hallOfFame.size)
+            assertEquals(150, hallOfFame.single().score)
+
+            database.speedRankingDao().insertAndTrim(
+                SpeedRankingEntryEntity(
+                    nickname = "은빈",
+                    elapsedMillis = 11_500L,
+                    gameMode = GameMode.STAGE_PRACTICE.name,
+                    achievedAt = 10_000L,
+                    tableScope = TableScope.EXTENDED.name,
+                    inputMode = InputMode.KEYPAD.name,
+                ),
+                limit = 10,
+            )
+            val speedRanking = database.speedRankingDao().top(TableScope.EXTENDED.name, InputMode.KEYPAD.name, 10)
+            assertEquals(1, speedRanking.size)
+            assertEquals(11_500L, speedRanking.single().elapsedMillis)
+            assertEquals(GameMode.STAGE_PRACTICE.name, speedRanking.single().gameMode)
 
             database.close()
         }
@@ -195,6 +256,53 @@ private class LegacyVersionTwoHelper(
                 "`attempt_count` INTEGER NOT NULL, " +
                 "`last_played_at` INTEGER NOT NULL, " +
                 "PRIMARY KEY(`dan`))",
+        )
+    }
+
+    override fun onUpgrade(
+        db: SQLiteDatabase,
+        oldVersion: Int,
+        newVersion: Int,
+    ) = Unit
+}
+
+/** 마이그레이션 테스트용으로 버전 3(`wrong_answers` + `table_mastery` + `hall_of_fame_entries`) 스키마를 만드는 도우미입니다. */
+private class LegacyVersionThreeHelper(
+    context: Context,
+    name: String,
+) : SQLiteOpenHelper(context, name, null, 3) {
+    override fun onCreate(db: SQLiteDatabase) {
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `wrong_answers` (" +
+                "`left` INTEGER NOT NULL, " +
+                "`right` INTEGER NOT NULL, " +
+                "`wrong_count` INTEGER NOT NULL, " +
+                "`review_correct_streak` INTEGER NOT NULL, " +
+                "`is_active` INTEGER NOT NULL, " +
+                "`last_user_answer` INTEGER, " +
+                "`last_wrong_at` INTEGER NOT NULL, " +
+                "`updated_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`left`, `right`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `table_mastery` (" +
+                "`dan` INTEGER NOT NULL, " +
+                "`best_accuracy` INTEGER NOT NULL, " +
+                "`best_stars` INTEGER NOT NULL, " +
+                "`attempt_count` INTEGER NOT NULL, " +
+                "`last_played_at` INTEGER NOT NULL, " +
+                "PRIMARY KEY(`dan`))",
+        )
+        db.execSQL(
+            "CREATE TABLE IF NOT EXISTS `hall_of_fame_entries` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`nickname` TEXT NOT NULL, " +
+                "`score` INTEGER NOT NULL, " +
+                "`accuracy` INTEGER NOT NULL, " +
+                "`max_combo` INTEGER NOT NULL, " +
+                "`achieved_at` INTEGER NOT NULL, " +
+                "`table_scope` TEXT NOT NULL, " +
+                "`input_mode` TEXT NOT NULL)",
         )
     }
 
