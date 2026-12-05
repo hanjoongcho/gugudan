@@ -5,10 +5,11 @@ import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.MAX_TABLE_ANSWER
 import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Question
+import me.blog.korn123.gugudan.model.QUIZ_QUESTION_COUNT
 import kotlin.random.Random
 
 object GugudanEngine {
-    const val DEFAULT_QUIZ_COUNT = 10
+    const val DEFAULT_QUIZ_COUNT = QUIZ_QUESTION_COUNT
     const val TIME_ATTACK_SECONDS = 60
 
     /**

@@ -1,6 +1,16 @@
 package me.blog.korn123.gugudan.model
 
 /**
+ * 명예의 전당 화면 위쪽에서 전환하는 보드입니다.
+ *
+ * 60초 타임어택은 점수 순위, 10문제 최단시간은 소요 시간 순위이므로 같은 화면에서 탭으로 나눠 봅니다.
+ */
+enum class HallOfFameBoardType {
+    TIME_ATTACK,
+    SPEED_RANKING,
+}
+
+/**
  * 60초 타임어택 한 번의 결과를 명예의 전당에 남긴 기록입니다.
  *
  * 연습 범위([tableScope])와 답 입력 방식([inputMode]) 조합마다 별도의 Top 10을 유지하므로

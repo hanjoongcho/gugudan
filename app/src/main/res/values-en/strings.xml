@@ -112,7 +112,7 @@
 
     <!-- Hall of Fame -->
     <string name="hall_of_fame_title">Hall of Fame</string>
-    <string name="hall_of_fame_description">Compare the 60-second time-attack top 10 by practice range and answer input.</string>
+    <string name="hall_of_fame_description">Compare the 60-second time-attack and fastest 10-question top 10s by practice range and answer input.</string>
     <string name="hall_of_fame_home_description">Compare time-attack top 10s by range and answer input</string>
     <string name="hall_of_fame_empty_title">No records yet</string>
     <string name="hall_of_fame_empty_description">Leave a 60-second time-attack score and it will land here.</string>
@@ -130,6 +130,25 @@
     <string name="hall_of_fame_registered_rank">%1$s · ranked #%2$d</string>
     <string name="hall_of_fame_registered_outside">A score of %1$d did not make the top 10</string>
     <string name="hall_of_fame_view_action">View hall of fame</string>
+    <string name="hall_of_fame_board_time_attack">60-second time attack</string>
+    <string name="hall_of_fame_board_speed_ranking">Fastest 10 questions</string>
+
+    <!-- Fastest 10-question ranking -->
+    <string name="play_stat_elapsed">Elapsed</string>
+    <string name="speed_time_value">%1$ss</string>
+    <string name="speed_result_title">Fastest 10-question time</string>
+    <string name="speed_result_perfect_description">All 10 correct! Save this run on the fastest-time ranking.</string>
+    <string name="speed_result_imperfect_description">Get all 10 questions right to join the fastest-time ranking.</string>
+    <string name="speed_result_run_label">This run</string>
+    <string name="speed_result_register_action">Register time</string>
+    <string name="speed_result_new_record">New fastest record!</string>
+    <string name="speed_registered_rank">%1$s · ranked #%2$d</string>
+    <string name="speed_registered_outside">A time of %1$ss did not make the top 10</string>
+    <string name="speed_ranking_entry_detail">%1$s · 10/10 perfect</string>
+    <string name="speed_ranking_empty_title">No times recorded yet</string>
+    <string name="speed_ranking_empty_description">Get all 10 questions right and leave a time to see it here.</string>
+    <string name="speed_ranking_clear_dialog_title">Clear the fastest times for this board?</string>
+    <string name="speed_ranking_clear_dialog_message">The fastest 10 times for the selected range and answer input will be deleted and cannot be restored.</string>
 
     <!-- Sound · vibration feedback -->
     <string name="feedback_sound_on_description">Sound on, tap to mute</string>

@@ -8,8 +8,13 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 @Database(
-    entities = [WrongAnswerEntity::class, TableMasteryEntity::class, HallOfFameEntryEntity::class],
-    version = 3,
+    entities = [
+        WrongAnswerEntity::class,
+        TableMasteryEntity::class,
+        HallOfFameEntryEntity::class,
+        SpeedRankingEntryEntity::class,
+    ],
+    version = 4,
     exportSchema = true,
 )
 abstract class GugudanDatabase : RoomDatabase() {
@@ -18,6 +23,8 @@ abstract class GugudanDatabase : RoomDatabase() {
     abstract fun tableMasteryDao(): TableMasteryDao
 
     abstract fun hallOfFameDao(): HallOfFameDao
+
+    abstract fun speedRankingDao(): SpeedRankingDao
 
     companion object {
         private const val DATABASE_NAME = "gugudan.db"
@@ -62,6 +69,26 @@ abstract class GugudanDatabase : RoomDatabase() {
                 }
             }
 
+        /**
+         * 버전 3에 10문제 최단시간 랭킹 테이블을 더합니다.
+         * 기존 `wrong_answers`·`table_mastery`·`hall_of_fame_entries` 행은 그대로 남습니다.
+         */
+        val MIGRATION_3_4: Migration =
+            object : Migration(3, 4) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `speed_ranking_entries` (" +
+                            "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                            "`nickname` TEXT NOT NULL, " +
+                            "`elapsed_ms` INTEGER NOT NULL, " +
+                            "`game_mode` TEXT NOT NULL, " +
+                            "`achieved_at` INTEGER NOT NULL, " +
+                            "`table_scope` TEXT NOT NULL, " +
+                            "`input_mode` TEXT NOT NULL)",
+                    )
+                }
+            }
+
         @Volatile
         private var instance: GugudanDatabase? = null
 
@@ -73,7 +100,7 @@ abstract class GugudanDatabase : RoomDatabase() {
                         GugudanDatabase::class.java,
                         DATABASE_NAME,
                     )
-                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                    .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                     .build()
                     .also { instance = it }
             }

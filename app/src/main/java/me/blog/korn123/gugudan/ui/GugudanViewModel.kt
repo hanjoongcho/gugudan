@@ -18,10 +18,13 @@ import kotlinx.coroutines.launch
 import me.blog.korn123.gugudan.GugudanApplication
 import me.blog.korn123.gugudan.data.DefaultHallOfFameNicknameRepository
 import me.blog.korn123.gugudan.data.DefaultHallOfFameRepository
+import me.blog.korn123.gugudan.data.DefaultSpeedRankingRepository
 import me.blog.korn123.gugudan.data.DefaultTableMasteryRepository
 import me.blog.korn123.gugudan.data.DefaultWrongAnswerRepository
 import me.blog.korn123.gugudan.data.HallOfFameNicknameRepository
 import me.blog.korn123.gugudan.data.HallOfFameRepository
+import me.blog.korn123.gugudan.data.SpeedRankingRepository
+import me.blog.korn123.gugudan.data.SystemElapsedTimeSource
 import me.blog.korn123.gugudan.data.TableMasteryRepository
 import me.blog.korn123.gugudan.data.WrongAnswerRepository
 import me.blog.korn123.gugudan.data.feedback.DefaultFeedbackSettingsRepository
@@ -29,9 +32,12 @@ import me.blog.korn123.gugudan.data.feedback.FeedbackPlayer
 import me.blog.korn123.gugudan.data.feedback.FeedbackSettingsRepository
 import me.blog.korn123.gugudan.data.feedback.SoundHapticFeedbackPlayer
 import me.blog.korn123.gugudan.data.local.GugudanDatabase
+import me.blog.korn123.gugudan.domain.ElapsedTimeSource
 import me.blog.korn123.gugudan.domain.FeedbackRules
 import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.domain.HallOfFameRules
+import me.blog.korn123.gugudan.domain.SpeedRankingRules
+import me.blog.korn123.gugudan.domain.SpeedStopwatch
 import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
@@ -40,9 +46,12 @@ import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.HallOfFameBoard
+import me.blog.korn123.gugudan.model.HallOfFameBoardType
 import me.blog.korn123.gugudan.model.HallOfFameEntry
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.Screen
+import me.blog.korn123.gugudan.model.SpeedRankingBoard
+import me.blog.korn123.gugudan.model.SpeedRankingEntry
 import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.model.appendKeypadDigit
@@ -62,6 +71,8 @@ class GugudanViewModel @JvmOverloads constructor(
     private val hallOfFameNicknameRepository: HallOfFameNicknameRepository = application.defaultHallOfFameNicknameRepository(),
     private val feedbackSettingsRepository: FeedbackSettingsRepository = application.defaultFeedbackSettingsRepository(),
     private val feedbackPlayer: FeedbackPlayer = application.defaultFeedbackPlayer(),
+    private val speedRankingRepository: SpeedRankingRepository = application.defaultSpeedRankingRepository(),
+    private val elapsedTimeSource: ElapsedTimeSource = application.defaultElapsedTimeSource(),
 ) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -79,6 +90,9 @@ class GugudanViewModel @JvmOverloads constructor(
     private val hallOfFameBoard =
         MutableStateFlow(HallOfFameBoard(TableScope.BASIC, InputMode.MULTIPLE_CHOICE))
 
+    /** 10문제 소요 시간을 재는 스톱워치입니다. 단조 시계를 주입받아 테스트할 수 있습니다. */
+    private val speedStopwatch = SpeedStopwatch(elapsedTimeSource)
+
     init {
         // 저장된 단별 정복 기록을 화면 상태에 반영합니다(단일 진실 공급원은 _uiState).
         viewModelScope.launch {
@@ -94,6 +108,19 @@ class GugudanViewModel @JvmOverloads constructor(
                 .flatMapLatest { board -> hallOfFameRepository.observeTop(board) }
                 .collect { entries ->
                     _uiState.update { state -> state.copy(hallOfFameEntries = entries) }
+                }
+        }
+
+        // 같은 조합의 10문제 최단시간 Top 10도 함께 따라갑니다.
+        viewModelScope.launch {
+            hallOfFameBoard
+                .flatMapLatest { board ->
+                    speedRankingRepository.observeTop(
+                        SpeedRankingBoard(tableScope = board.tableScope, inputMode = board.inputMode),
+                    )
+                }
+                .collect { entries ->
+                    _uiState.update { state -> state.copy(speedRankingEntries = entries) }
                 }
         }
     }
@@ -120,6 +147,7 @@ class GugudanViewModel @JvmOverloads constructor(
 
     private var timerJob: Job? = null
     private var advanceJob: Job? = null
+    private var elapsedJob: Job? = null
 
     fun selectGameMode(mode: GameMode) {
         _uiState.update { state ->
@@ -187,6 +215,8 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun openTable() {
+        elapsedJob?.cancel()
+        speedStopwatch.reset()
         _uiState.update { state ->
             state.copy(
                 screen = Screen.Table,
@@ -198,6 +228,8 @@ class GugudanViewModel @JvmOverloads constructor(
     fun openWrongAnswers() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
+        speedStopwatch.reset()
         _uiState.update { state ->
             state.copy(
                 screen = Screen.WrongAnswers,
@@ -207,10 +239,21 @@ class GugudanViewModel @JvmOverloads constructor(
         }
     }
 
-    /** 홈에서 명예의 전당 화면을 엽니다. 처음에는 홈에서 고른 범위·입력 방식의 Top 10을 보여 줍니다. */
+    /** 홈에서 명예의 전당 화면을 엽니다. 처음에는 60초 타임어택 보드와 홈에서 고른 범위·입력 방식을 보여 줍니다. */
     fun openHallOfFame() {
+        openHallOfFameBoard(HallOfFameBoardType.TIME_ATTACK)
+    }
+
+    /** 결과 화면에서 10문제 최단시간 보드를 바로 엽니다. */
+    fun openSpeedRanking() {
+        openHallOfFameBoard(HallOfFameBoardType.SPEED_RANKING)
+    }
+
+    private fun openHallOfFameBoard(type: HallOfFameBoardType) {
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
+        speedStopwatch.reset()
         val board = HallOfFameBoard(tableScope = _uiState.value.tableScope, inputMode = _uiState.value.inputMode)
         hallOfFameBoard.value = board
         _uiState.update { state ->
@@ -219,8 +262,14 @@ class GugudanViewModel @JvmOverloads constructor(
                 feedback = null,
                 keypadInput = "",
                 hallOfFameBoard = board,
+                hallOfFameBoardType = type,
             )
         }
+    }
+
+    /** 명예의 전당 화면 위쪽에서 60초 타임어택 보드와 10문제 최단시간 보드를 전환합니다. */
+    fun selectHallOfFameBoardType(type: HallOfFameBoardType) {
+        _uiState.update { state -> state.copy(hallOfFameBoardType = type) }
     }
 
     /** 명예의 전당 화면에서 연습 범위 필터를 바꿉니다. */
@@ -287,6 +336,78 @@ class GugudanViewModel @JvmOverloads constructor(
         }
     }
 
+    /**
+     * 10문제 최단시간 기록을 랭킹에 한 번 등록합니다.
+     * 10문제를 모두 맞힌 판만 등록할 수 있고, 등록 뒤에는 최근 닉네임을 SharedPreferences에 남깁니다.
+     */
+    fun submitSpeedRanking() {
+        val state = _uiState.value
+        if (!state.canRegisterSpeedRanking || state.isRegisteringSpeedRanking) return
+        val nickname = HallOfFameRules.normalizeNickname(state.nicknameInput) ?: return
+        if (!SpeedRankingRules.isEligible(correctCount = state.correctCount, totalCount = state.records.size)) return
+
+        _uiState.update { it.copy(isRegisteringSpeedRanking = true) }
+        viewModelScope.launch {
+            val submission =
+                speedRankingRepository.submit(
+                    SpeedRankingEntry(
+                        nickname = nickname,
+                        elapsedMillis = state.elapsedMillis,
+                        gameMode = state.gameMode,
+                        achievedAt = System.currentTimeMillis(),
+                        tableScope = state.tableScope,
+                        inputMode = state.inputMode,
+                    ),
+                )
+            hallOfFameNicknameRepository.save(nickname)
+            _uiState.update {
+                it.copy(
+                    speedRankingSubmission = submission,
+                    nicknameInput = nickname,
+                    isRegisteringSpeedRanking = false,
+                )
+            }
+        }
+    }
+
+    /** 지금 화면에서 고른 조합의 10문제 최단시간 기록을 모두 지웁니다. */
+    fun clearSpeedRanking() {
+        val board = _uiState.value.hallOfFameBoard
+        viewModelScope.launch {
+            speedRankingRepository.clear(SpeedRankingBoard(tableScope = board.tableScope, inputMode = board.inputMode))
+        }
+    }
+
+    /**
+     * 10문제 소요 시간을 재기 시작하고, 플레이 화면에서 0.1초마다 경과 시간을 갱신합니다.
+     * 시간은 첫 문제가 나온 순간부터 마지막 답을 제출한 순간까지 셉니다.
+     */
+    private fun startSpeedStopwatch() {
+        speedStopwatch.start()
+        elapsedJob?.cancel()
+        _uiState.update { state -> state.copy(elapsedMillis = 0L) }
+        elapsedJob =
+            viewModelScope.launch {
+                while (true) {
+                    delay(ELAPSED_UPDATE_INTERVAL_MILLIS)
+                    if (!speedStopwatch.isRunning || _uiState.value.screen != Screen.Play) break
+                    val elapsed = speedStopwatch.elapsedMillis()
+                    _uiState.update { state -> state.copy(elapsedMillis = elapsed) }
+                }
+            }
+    }
+
+    /** 스톱워치를 멈추고 마지막 경과 시간을 화면 상태에 남깁니다. 재고 있지 않았으면 0입니다. */
+    private fun stopSpeedStopwatch() {
+        speedStopwatch.stop()
+        elapsedJob?.cancel()
+        elapsedJob = null
+        val elapsed = speedStopwatch.elapsedMillis()
+        _uiState.update { state ->
+            if (state.elapsedMillis == elapsed) state else state.copy(elapsedMillis = elapsed)
+        }
+    }
+
     fun selectTableDan(dan: Int) {
         if (dan !in _uiState.value.tableScope.tables) return
         _uiState.update { state ->
@@ -327,11 +448,14 @@ class GugudanViewModel @JvmOverloads constructor(
                 totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
             )
         }
+        // 단별 연습은 10문제 최단시간 측정 대상입니다.
+        startSpeedStopwatch()
     }
 
     fun startGame() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
 
         val current = _uiState.value
         val activeTables =
@@ -365,11 +489,17 @@ class GugudanViewModel @JvmOverloads constructor(
                 lastMasteryResult = null,
                 hallOfFameSubmission = null,
                 isRegisteringHallOfFame = false,
+                speedRankingSubmission = null,
+                isRegisteringSpeedRanking = false,
+                elapsedMillis = 0L,
             )
         }
 
         if (current.gameMode == GameMode.TIME_ATTACK) {
+            speedStopwatch.reset()
             startTimer()
+        } else {
+            startSpeedStopwatch()
         }
     }
 
@@ -389,6 +519,10 @@ class GugudanViewModel @JvmOverloads constructor(
     fun startReviewPractice() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        // 오답 집중 연습은 10문제 최단시간 측정 대상이 아니므로 이전 스톱워치를 버립니다.
+        elapsedJob?.cancel()
+        elapsedJob = null
+        speedStopwatch.reset()
         viewModelScope.launch {
             val activeWrongAnswers = wrongAnswerRepository.getActiveWrongAnswers()
             if (activeWrongAnswers.isEmpty()) {
@@ -436,6 +570,12 @@ class GugudanViewModel @JvmOverloads constructor(
         val earned = if (isCorrect) GugudanEngine.calculatePoints(nextCombo) else 0
         val record = AnswerRecord(question = question, selectedAnswer = selected)
 
+        // 10문제 모드의 마지막 문제를 제출한 순간에 소요 시간을 멈춥니다.
+        // 풀이 뒤 피드백 지연과 결과 화면 전환 시간은 기록에 넣지 않습니다.
+        val isLastSpeedAnswer = state.isSpeedRun && state.records.size + 1 >= state.totalQuestions
+        if (isLastSpeedAnswer) speedStopwatch.stop()
+        val elapsedMillis = if (isLastSpeedAnswer) speedStopwatch.elapsedMillis() else state.elapsedMillis
+
         if (isCorrect && state.isReviewSession) {
             viewModelScope.launch {
                 wrongAnswerRepository.recordReviewCorrect(
@@ -460,6 +600,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 maxCombo = nextMaxCombo,
                 records = it.records + record,
                 keypadInput = "",
+                elapsedMillis = elapsedMillis,
                 feedback =
                     FeedbackState(
                         selectedAnswer = selected,
@@ -497,6 +638,9 @@ class GugudanViewModel @JvmOverloads constructor(
     fun exitToHome() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
+        elapsedJob = null
+        speedStopwatch.reset()
         _uiState.update {
             it.copy(
                 screen = Screen.Home,
@@ -505,6 +649,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 highlightedMultiplier = null,
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
+                elapsedMillis = 0L,
             )
         }
     }
@@ -513,6 +658,9 @@ class GugudanViewModel @JvmOverloads constructor(
     fun exitReviewToNotebook() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
+        elapsedJob = null
+        speedStopwatch.reset()
         _uiState.update {
             it.copy(
                 screen = Screen.WrongAnswers,
@@ -520,6 +668,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 keypadInput = "",
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
+                elapsedMillis = 0L,
             )
         }
     }
@@ -594,6 +743,7 @@ class GugudanViewModel @JvmOverloads constructor(
     private fun finishGame() {
         timerJob?.cancel()
         advanceJob?.cancel()
+        stopSpeedStopwatch()
 
         val finishedState = _uiState.value
         val practiceDan = finishedState.completedPracticeDan()
@@ -651,12 +801,16 @@ class GugudanViewModel @JvmOverloads constructor(
         super.onCleared()
         timerJob?.cancel()
         advanceJob?.cancel()
+        elapsedJob?.cancel()
         feedbackPlayer.release()
     }
 
     companion object {
         private const val PREFS_NAME = "gugudan_prefs"
         private const val KEY_BEST_TIME_ATTACK = "best_time_attack_score"
+
+        /** 플레이 화면의 소요 시간 표시를 갱신하는 주기(밀리초)입니다. */
+        private const val ELAPSED_UPDATE_INTERVAL_MILLIS = 100L
     }
 }
 
@@ -683,3 +837,10 @@ private fun Application.defaultFeedbackSettingsRepository(): FeedbackSettingsRep
 private fun Application.defaultFeedbackPlayer(): FeedbackPlayer =
     (this as? GugudanApplication)?.feedbackPlayer
         ?: SoundHapticFeedbackPlayer(this)
+
+private fun Application.defaultSpeedRankingRepository(): SpeedRankingRepository =
+    (this as? GugudanApplication)?.speedRankingRepository
+        ?: DefaultSpeedRankingRepository(GugudanDatabase.getInstance(this).speedRankingDao())
+
+private fun Application.defaultElapsedTimeSource(): ElapsedTimeSource =
+    (this as? GugudanApplication)?.elapsedTimeSource ?: SystemElapsedTimeSource
