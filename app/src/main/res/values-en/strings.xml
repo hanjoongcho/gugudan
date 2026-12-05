@@ -120,7 +120,7 @@
     <string name="hall_of_fame_clear_dialog_title">Clear the records for this board?</string>
     <string name="hall_of_fame_clear_dialog_message">The top 10 for the selected range and answer input will be deleted and cannot be restored.</string>
     <string name="hall_of_fame_clear_confirm">Clear</string>
-    <string name="hall_of_fame_entry_detail">Accuracy %1$d%% · Max combo %2$d</string>
+    <string name="hall_of_fame_entry_detail">%1$d%% acc · Max combo %2$d</string>
     <string name="hall_of_fame_score_value">%1$d pts</string>
     <string name="hall_of_fame_register_title">Hall of Fame entry</string>
     <string name="hall_of_fame_register_description">Save this score. Your last nickname is filled in next time.</string>
@@ -130,8 +130,8 @@
     <string name="hall_of_fame_registered_rank">%1$s · ranked #%2$d</string>
     <string name="hall_of_fame_registered_outside">A score of %1$d did not make the top 10</string>
     <string name="hall_of_fame_view_action">View hall of fame</string>
-    <string name="hall_of_fame_board_time_attack">60-second time attack</string>
-    <string name="hall_of_fame_board_speed_ranking">Fastest 10 questions</string>
+    <string name="hall_of_fame_board_time_attack">60s Time Attack</string>
+    <string name="hall_of_fame_board_speed_ranking">Fastest 10</string>
 
     <!-- Fastest 10-question ranking -->
     <string name="play_stat_elapsed">Elapsed</string>
