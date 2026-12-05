@@ -1,3 +1,5 @@
+**한국어** | [English](README.en.md)
+
 # 구구단 게임 (Gugudan)
 
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
@@ -17,16 +19,16 @@
 
 <table>
   <tr>
-    <td align="center" width="25%"><img src="./docs/images/01-home.png" width="200" alt="홈 화면 - 게임 모드와 단 선택"></td>
-    <td align="center" width="25%"><img src="./docs/images/02-quiz-play.png" width="200" alt="단별 연습 플레이 화면 (4지선다)"></td>
-    <td align="center" width="25%"><img src="./docs/images/03-time-attack.png" width="200" alt="60초 타임어택 플레이 화면"></td>
-    <td align="center" width="25%"><img src="./docs/images/04-result.png" width="200" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보"></td>
+    <td align="center" width="25%"><img src="./docs/images/ko-01-home.png" height="420" alt="홈 화면 - 연습 범위, 게임 모드, 연습할 단, 답 입력 방식 선택"></td>
+    <td align="center" width="25%"><img src="./docs/images/ko-02-wrong-notes.png" height="420" alt="오답 노트 - 틀린 문제 목록과 오답 집중 연습"></td>
+    <td align="center" width="25%"><img src="./docs/images/ko-03-play.png" height="420" alt="플레이 화면 - 점수·콤보·진행률과 숫자 키패드"></td>
+    <td align="center" width="25%"><img src="./docs/images/ko-04-result.png" height="420" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보와 5단 정복"></td>
   </tr>
   <tr>
-    <td align="center" width="25%"><b>홈 · 모드/단 선택</b><br>게임 모드, 연습할 단,<br>답 입력 방식 선택</td>
-    <td align="center" width="25%"><b>단별 연습 플레이</b><br>점수·콤보·문제 진행률과<br>4지선다 보기</td>
-    <td align="center" width="25%"><b>60초 타임어택</b><br>남은 시간과 진행 바,<br>실시간 점수</td>
-    <td align="center" width="25%"><b>결과 화면</b><br>점수·정답 수·정확도<br>최대 콤보와 오답 복습</td>
+    <td align="center" width="25%"><b>홈 · 모드/단 선택</b><br>연습 범위, 게임 모드,<br>연습할 단, 답 입력 방식</td>
+    <td align="center" width="25%"><b>오답 노트</b><br>틀린 문제 목록과<br>오답 집중 연습 시작</td>
+    <td align="center" width="25%"><b>플레이 · 직접 입력</b><br>점수·콤보·진행률과<br>숫자 키패드</td>
+    <td align="center" width="25%"><b>결과 · 단별 정복</b><br>점수·정확도·최대 콤보와<br>받은 별</td>
   </tr>
 </table>
 
@@ -166,6 +168,8 @@ gugudan/
 │   └── wrapper/gradle-wrapper.properties
 ├── .github/workflows/gugudan-release-apk.yml # 릴리스 APK 빌드·배포 워크플로
 ├── AGENTS.md                                 # AI 코딩 에이전트용 작업 컨벤션
+├── README.md                                 # README (한국어)
+├── README.en.md                              # README (English)
 ├── LICENSE                                   # GPL-3.0
 ├── build.gradle.kts
 ├── settings.gradle.kts
