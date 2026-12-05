@@ -18,11 +18,17 @@ import me.blog.korn123.gugudan.data.DefaultTableMasteryRepository
 import me.blog.korn123.gugudan.data.DefaultWrongAnswerRepository
 import me.blog.korn123.gugudan.data.TableMasteryRepository
 import me.blog.korn123.gugudan.data.WrongAnswerRepository
+import me.blog.korn123.gugudan.data.feedback.DefaultFeedbackSettingsRepository
+import me.blog.korn123.gugudan.data.feedback.FeedbackPlayer
+import me.blog.korn123.gugudan.data.feedback.FeedbackSettingsRepository
+import me.blog.korn123.gugudan.data.feedback.SoundHapticFeedbackPlayer
 import me.blog.korn123.gugudan.data.local.GugudanDatabase
+import me.blog.korn123.gugudan.domain.FeedbackRules
 import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
+import me.blog.korn123.gugudan.model.FeedbackCue
 import me.blog.korn123.gugudan.model.FeedbackState
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
@@ -39,6 +45,8 @@ class GugudanViewModel @JvmOverloads constructor(
     application: Application,
     private val wrongAnswerRepository: WrongAnswerRepository = application.defaultWrongAnswerRepository(),
     private val tableMasteryRepository: TableMasteryRepository = application.defaultTableMasteryRepository(),
+    private val feedbackSettingsRepository: FeedbackSettingsRepository = application.defaultFeedbackSettingsRepository(),
+    private val feedbackPlayer: FeedbackPlayer = application.defaultFeedbackPlayer(),
 ) : AndroidViewModel(application) {
     private val prefs = application.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
@@ -46,6 +54,7 @@ class GugudanViewModel @JvmOverloads constructor(
         MutableStateFlow(
             GugudanUiState(
                 bestTimeAttackScore = prefs.getInt(KEY_BEST_TIME_ATTACK, 0),
+                feedbackSettings = feedbackSettingsRepository.load(),
             ),
         )
     val uiState: StateFlow<GugudanUiState> = _uiState.asStateFlow()
@@ -99,6 +108,26 @@ class GugudanViewModel @JvmOverloads constructor(
 
     fun selectInputMode(mode: InputMode) {
         _uiState.update { it.copy(inputMode = mode) }
+    }
+
+    /** 소리 피드백을 켜고 끕니다. 설정은 SharedPreferences에 바로 저장합니다. */
+    fun toggleSoundFeedback() {
+        val settings = _uiState.value.feedbackSettings.toggleSound()
+        _uiState.update { it.copy(feedbackSettings = settings) }
+        feedbackSettingsRepository.save(settings)
+    }
+
+    /** 진동 피드백을 켜고 끕니다. 설정은 SharedPreferences에 바로 저장합니다. */
+    fun toggleVibrationFeedback() {
+        val settings = _uiState.value.feedbackSettings.toggleVibration()
+        _uiState.update { it.copy(feedbackSettings = settings) }
+        feedbackSettingsRepository.save(settings)
+    }
+
+    /** 설정과 피드백 장치 상태를 반영해 소리·진동을 냅니다. */
+    private fun emitFeedback(cue: FeedbackCue?) {
+        val plan = FeedbackRules.plan(cue = cue, settings = _uiState.value.feedbackSettings) ?: return
+        feedbackPlayer.play(plan)
     }
 
     fun toggleTable(table: Int) {
@@ -311,6 +340,8 @@ class GugudanViewModel @JvmOverloads constructor(
             )
         }
 
+        emitFeedback(FeedbackRules.answerCue(isCorrect = isCorrect, combo = nextCombo))
+
         advanceJob?.cancel()
         advanceJob =
             viewModelScope.launch {
@@ -447,13 +478,14 @@ class GugudanViewModel @JvmOverloads constructor(
                 correctCount = finishedState.correctCount,
                 totalCount = finishedState.records.size,
             )
+        val isNewBestScore =
+            finishedState.gameMode == GameMode.TIME_ATTACK &&
+                !finishedState.isReviewSession &&
+                finishedState.score > finishedState.bestTimeAttackScore
 
         _uiState.update { state ->
-            var newBest = state.bestTimeAttackScore
-            var isNewBest = false
-            if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession && state.score > state.bestTimeAttackScore) {
-                newBest = state.score
-                isNewBest = true
+            val newBest = if (isNewBestScore) state.score else state.bestTimeAttackScore
+            if (isNewBestScore) {
                 prefs.edit().putInt(KEY_BEST_TIME_ATTACK, newBest).apply()
             }
             state.copy(
@@ -461,8 +493,15 @@ class GugudanViewModel @JvmOverloads constructor(
                 feedback = null,
                 keypadInput = "",
                 bestTimeAttackScore = newBest,
-                isNewBestScore = isNewBest,
+                isNewBestScore = isNewBestScore,
                 lastMasteryResult = null,
+            )
+        }
+
+        // 단별 연습은 최고 별 갱신 여부를 DB 저장 뒤에 알 수 있으므로, 종료 피드백을 그때 냅니다.
+        if (practiceDan == null) {
+            emitFeedback(
+                FeedbackRules.resultCue(isNewBestScore = isNewBestScore, isNewBestMastery = false),
             )
         }
 
@@ -474,6 +513,12 @@ class GugudanViewModel @JvmOverloads constructor(
                         accuracy = practiceAccuracy,
                     )
                 _uiState.update { state -> state.copy(lastMasteryResult = update) }
+                emitFeedback(
+                    FeedbackRules.resultCue(
+                        isNewBestScore = isNewBestScore,
+                        isNewBestMastery = update.isNewBest,
+                    ),
+                )
             }
         }
     }
@@ -482,6 +527,7 @@ class GugudanViewModel @JvmOverloads constructor(
         super.onCleared()
         timerJob?.cancel()
         advanceJob?.cancel()
+        feedbackPlayer.release()
     }
 
     companion object {
@@ -497,3 +543,11 @@ private fun Application.defaultWrongAnswerRepository(): WrongAnswerRepository =
 private fun Application.defaultTableMasteryRepository(): TableMasteryRepository =
     (this as? GugudanApplication)?.tableMasteryRepository
         ?: DefaultTableMasteryRepository(GugudanDatabase.getInstance(this).tableMasteryDao())
+
+private fun Application.defaultFeedbackSettingsRepository(): FeedbackSettingsRepository =
+    (this as? GugudanApplication)?.feedbackSettingsRepository
+        ?: DefaultFeedbackSettingsRepository(this)
+
+private fun Application.defaultFeedbackPlayer(): FeedbackPlayer =
+    (this as? GugudanApplication)?.feedbackPlayer
+        ?: SoundHapticFeedbackPlayer(this)

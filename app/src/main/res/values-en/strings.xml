@@ -9,4 +9,10 @@
     <string name="result_mastery_accuracy">This run %1$d%% · Best %2$d%%</string>
     <string name="result_mastery_new_best">New best record!</string>
     <string name="result_mastery_total">Stars earned %1$d / %2$d</string>
+
+    <!-- Sound · vibration feedback -->
+    <string name="feedback_sound_on_description">Sound on, tap to mute</string>
+    <string name="feedback_sound_off_description">Sound off, tap to unmute</string>
+    <string name="feedback_vibration_on_description">Vibration on, tap to turn off</string>
+    <string name="feedback_vibration_off_description">Vibration off, tap to turn on</string>
 </resources>

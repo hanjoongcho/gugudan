@@ -81,6 +81,7 @@ data class GugudanUiState(
     val reviewQuestions: List<Question> = emptyList(),
     val tableMasteries: Map<Int, TableMastery> = emptyMap(),
     val lastMasteryResult: TableMasteryUpdate? = null,
+    val feedbackSettings: FeedbackSettings = FeedbackSettings(),
 ) {
     val correctCount: Int get() = records.count { it.isCorrect }
     val wrongRecords: List<AnswerRecord> get() = records.filterNot { it.isCorrect }
