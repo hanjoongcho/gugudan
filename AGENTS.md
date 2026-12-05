@@ -32,7 +32,8 @@
 | 네임스페이스 | `me.blog.korn123.gugudan` (`applicationId` 동일) | `app/build.gradle.kts` |
 | 버전 | `versionCode` 4 / `versionName` 0.3.0 (기본값, `-PversionCode` / `-PversionName`으로 덮어씀) | `app/build.gradle.kts` |
 | 데이터 | Room 2.8.5 (`room-runtime` · `room-ktx` · `room-compiler`) + KSP 2.3.15, DB `gugudan.db`, 테이블 `wrong_answers` · `table_mastery` (DB 버전 2, `MIGRATION_1_2`) | `app/build.gradle.kts`, `app/src/main/java/me/blog/korn123/gugudan/data/local/GugudanDatabase.kt` |
-| 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`) | `GugudanViewModel.kt` |
+| 설정 저장 | `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`, `feedback_sound_enabled`, `feedback_vibration_enabled`) | `GugudanViewModel.kt`, `data/feedback/FeedbackSettingsRepository.kt` |
+| 피드백 | `SoundPool`로 `res/raw/sfx_*.wav`(직접 합성한 16-bit PCM) 재생 + `VibrationEffect` 파형 진동, `VIBRATE` 권한 | `data/feedback/FeedbackPlayer.kt`, `AndroidManifest.xml` |
 | 테스트 | JUnit 4.13.2, Robolectric 4.18.1, `androidx.test:core` 1.7.0 — 모두 `app/src/test`(JVM) | `gradle/libs.versions.toml` |
 | CI | GitHub Actions — `v*` 태그 푸시 시 `./gradlew testDebugUnitTest assembleRelease` 후 서명 APK를 Release에 첨부 | `.github/workflows/gugudan-release-apk.yml` |
 | 라이선스 | GPL-3.0 | `LICENSE` |
@@ -60,14 +61,19 @@ app/src/main/java/me/blog/korn123/gugudan/
 │   │                              #   FeedbackState, GugudanUiState, startPracticeForDan, startReviewSession,
 │   │                              #   completedPracticeDan
 │   ├── TableMastery.kt            # 단별 최고 별점·정확도 모델(TableMastery, TableMasteryUpdate)
+│   ├── FeedbackSettings.kt        # FeedbackCue, FeedbackSettings(토글), FeedbackPlan
 │   └── WrongAnswerSummary.kt      # 오답 노트 화면용 요약 모델
 ├── domain/                        # 순수 Kotlin 비즈니스 규칙 (Android 의존 없음)
 │   ├── GugudanEngine.kt           # 문제·보기 생성, 점수 계산, DEFAULT_QUIZ_COUNT, TIME_ATTACK_SECONDS
+│   ├── FeedbackRules.kt           # 정답·오답·콤보 마일스톤·신기록 피드백 판정과 설정 반영(plan)
 │   ├── TableMasteryRules.kt       # 단별 별점 기준·최고 기록 갱신 규칙
 │   └── WrongAnswerReview.kt       # WrongAnswerRules, buildReviewQuestions
 ├── data/
 │   ├── WrongAnswerRepository.kt   # 인터페이스 + DefaultWrongAnswerRepository + toSummary() 매퍼
 │   ├── TableMasteryRepository.kt  # 인터페이스 + DefaultTableMasteryRepository + Entity↔Model 매퍼
+│   ├── feedback/                  # 소리·진동 피드백 (모든 경로 runCatching)
+│   │   ├── FeedbackPlayer.kt      # 인터페이스 + SoundHapticFeedbackPlayer (SoundPool · VibrationEffect)
+│   │   └── FeedbackSettingsRepository.kt # 인터페이스 + DefaultFeedbackSettingsRepository (SharedPreferences)
 │   └── local/
 │       ├── GugudanDatabase.kt     # @Database(version = 2, exportSchema = true), MIGRATION_1_2, getInstance()
 │       ├── WrongAnswerDao.kt      # abstract class DAO (Flow 조회 · suspend 쓰기 · @Transaction)
@@ -94,7 +100,7 @@ app/schemas/me.blog.korn123.gugudan.data.local.GugudanDatabase/2.json   # Room �
 | --- | --- | --- | --- | --- |
 | `model` | `model/` | 순수 Kotlin 불변 데이터 모델, 도메인 상수, 화면 상태(`GugudanUiState`)·화면 식별자(`Screen`) | Kotlin 표준 라이브러리 | `android.*`, `androidx.*`, 다른 계층 전체 |
 | `domain` | `domain/` | 게임 규칙·복습 규칙·점수 계산 등 순수 비즈니스 로직. 테스트만으로 검증 가능해야 함 | `model/`, Kotlin 표준 라이브러리(`kotlin.random.Random`) | `android.*`, `androidx.room.*`, Compose, `data/`, `ui/` |
-| `data` | `data/`, `data/local/` | Room Entity·DAO·Database, Repository 구현, **Entity ↔ Model 매핑** | `model/`, `domain/`(규칙 상수), Room·Coroutines·Flow | Compose, `ui/` |
+| `data` | `data/`, `data/local/`, `data/feedback/` | Room Entity·DAO·Database, Repository 구현, **Entity ↔ Model 매핑**, 기기 장치(소리·진동) 재생과 설정 저장 | `model/`, `domain/`(규칙 상수), Room·Coroutines·Flow, `android.media.*`·`android.os.*` | Compose, `ui/` |
 | `ui` | `ui/`, `ui/theme/` | Compose 화면, ViewModel, 테마 | `model/`, `domain/`, `data/`의 Repository 인터페이스, AndroidX Compose·Lifecycle | `data/local`의 DAO·Entity 직접 사용 (아래 예외 참고) |
 
 `model`·`domain`은 Android 프레임워크에 의존하지 않습니다. 아래 명령의 출력이 **비어 있어야** 합니다.
@@ -125,7 +131,9 @@ model  →  (없음)
 | --- | --- |
 | 문제 생성·채점·점수·복습 규칙 같은 계산 | `domain/` (순수 함수 또는 `object`의 함수) |
 | 화면에 그릴 데이터 구조, 상수, 화면 상태 필드 | `model/` |
+| 피드백 종류·재생 여부 판정 같은 규칙 | `domain/` (`FeedbackRules`) |
 | DB 스키마·쿼리·영속화 | `data/local/` |
+| 소리·진동 재생, 설정 저장 같은 기기 연동 | `data/feedback/` (인터페이스 + `Default*` 구현, 수동 DI는 `GugudanApplication`) |
 | 저장소 조합, Entity↔Model 변환 | `data/` |
 | 화면 구성·입력 처리·상태 전이 | `ui/` |
 
@@ -137,7 +145,7 @@ model  →  (없음)
 
 - `GugudanApp`은 **Stateful 진입점**입니다. `GugudanUiState`·`List<WrongAnswerSummary>`·개수와 `onXxx` 콜백만 받고 ViewModel을 직접 참조하지 않습니다.
 - 구독은 `MainActivity`가 `collectAsStateWithLifecycle()`로 하고, 상태와 콜백을 `GugudanApp`에 넘깁니다. 새 상태를 추가하면 `GugudanViewModel` → `MainActivity` → `GugudanApp` 순서로 연결합니다.
-- 화면 컴포저블(`HomeScreen`, `TableScreen`, `WrongAnswerScreen`, `PlayScreen`, `ResultScreen`)과 부품(`ModeOptionCard`, `WrongAnswerSummaryCard`, `WrongAnswerCard`, `EmptyWrongAnswerCard`, `FeedbackBanner`, `MultipleChoiceGrid`, `KeypadPanel`, `StatBadge`, `ResultMetric`)은 **Stateless**입니다. 값을 받고 콜백으로만 위로 알립니다. 화면 컴포저블은 `private`를 유지합니다.
+- 화면 컴포저블(`HomeScreen`, `TableScreen`, `WrongAnswerScreen`, `PlayScreen`, `ResultScreen`)과 부품(`ModeOptionCard`, `WrongAnswerSummaryCard`, `WrongAnswerCard`, `EmptyWrongAnswerCard`, `FeedbackBanner`, `FeedbackToggleButtons`, `MultipleChoiceGrid`, `KeypadPanel`, `StatBadge`, `ResultMetric`)은 **Stateless**입니다. 값을 받고 콜백으로만 위로 알립니다. 화면 컴포저블은 `private`를 유지합니다.
 - ViewModel을 컴포저블 인자로 넘기거나 컴포저블 안에서 `viewModel()`을 호출하지 않습니다.
 
 ### 4.2 상태 · 단방향 데이터 흐름 · SSOT
@@ -220,8 +228,17 @@ model  →  (없음)
 
 ### 5.3 SharedPreferences
 
-- 최고 점수는 `gugudan_prefs` / `best_time_attack_score` 하나뿐입니다. 키를 추가할 때는 `GugudanViewModel`의 `companion object` 상수로 이름을 관리합니다.
+- `gugudan_prefs` 파일에 키 세 개를 씁니다: 최고 점수 `best_time_attack_score`( `GugudanViewModel`의 `companion object` 상수), 소리·진동 설정 `feedback_sound_enabled`·`feedback_vibration_enabled`(`DefaultFeedbackSettingsRepository`의 `companion object` 상수). 키 이름은 쓰는 쪽 상수로만 관리하고 문자열을 직접 적지 않습니다.
+- 소리·진동 설정은 `FeedbackSettingsRepository` 인터페이스로 읽고 쓰며, 토글을 누를 때마다 `save()`로 바로 저장합니다. 기본값은 둘 다 켜짐입니다.
 - 설정 항목이 늘어나 관찰이 필요해지면 DataStore 전환을 별도 PR로 제안합니다(9장).
+
+### 5.4 소리·진동 피드백
+
+- 피드백 종류는 `model/FeedbackSettings.kt`의 `FeedbackCue`(`CORRECT`·`WRONG`·`COMBO`·`GAME_OVER`·`NEW_RECORD`) 하나로 관리하고, 어떤 큐를 낼지는 `domain/FeedbackRules.kt`의 순수 함수가 정합니다. 화면이나 ViewModel 안에 콤보 마일스톤 숫자를 흘리지 마세요(`COMBO_MILESTONE_STEP = 5`).
+- 설정을 반영한 실제 재생 계획은 `FeedbackRules.plan(cue, settings)`이 만들고, `FeedbackPlayer.play(plan)`은 그 계획대로만 재생합니다. 토글 확인을 재생 쪽에 넣지 않습니다.
+- 효과음은 외부 음원 파일을 넣지 않고 앱 안에서 합성한 `res/raw/sfx_*.wav`(16-bit PCM 모노 22050 Hz)를 씁니다. 소리를 바꾸거나 추가하면 16-bit PCM WAV를 같은 규칙으로 넣고 `SoundHapticFeedbackPlayer`의 `sampleIds`에 등록하세요. 파일은 압축하지 않고 STORED로 APK에 들어가야 `SoundPool`이 바로 읽습니다(`.wav`는 aapt 기본 noCompress 목록).
+- 소리·진동 재생 경로는 전부 `runCatching`으로 감싸 장치가 없거나 재생이 실패해도 게임 진행이 끊기지 않아야 합니다. 진동은 `minSdk 26`에서 쓸 수 있는 `VibrationEffect.createWaveform`만 쓰고 `VIBRATE` 권한을 유지하세요.
+- `FeedbackPlayer`는 `GugudanViewModel.onCleared()`에서 `release()`로 반납합니다.
 
 ---
 
@@ -231,9 +248,10 @@ model  →  (없음)
 
 | 대상 | 방식 | 참고 파일 |
 | --- | --- | --- |
-| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `WrongAnswerReviewTest` |
+| `model` · `domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
 | `data` (DAO 트랜잭션 로직 · Repository 매핑) | `FakeWrongAnswerDao`(메모리 구현)로 SQL 없이 규칙 검증 | `WrongAnswerDaoTest`, `WrongAnswerRepositoryTest` |
 | `data/local` (실제 SQL · 영속성) | Robolectric + in-memory Room (`@RunWith(RobolectricTestRunner::class)`, `@Config(sdk = [34])`) | `WrongAnswerRoomTest` |
+| `data/feedback` (설정 영속성) | Robolectric + 실제 `SharedPreferences` | `FeedbackSettingsRepositoryTest` |
 | `ui` | 컴포즈 UI 테스트 없음. 상태 전이는 `model`의 확장 함수(`startPracticeForDan`, `startReviewSession`)로 빼서 단위 테스트 | `MultiplicationTableTest`, `WrongAnswerReviewTest` |
 
 - 무작위성이 끼는 로직은 `Random(seed)`를 인자로 주입해 재현 가능하게 테스트합니다(`GugudanEngine.generateQuestion(random = Random(42))`).

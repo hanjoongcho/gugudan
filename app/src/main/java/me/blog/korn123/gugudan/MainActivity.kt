@@ -28,6 +28,8 @@ class MainActivity : ComponentActivity() {
                     wrongAnswerCount = wrongAnswerCount,
                     onSelectGameMode = viewModel::selectGameMode,
                     onSelectInputMode = viewModel::selectInputMode,
+                    onToggleSoundFeedback = viewModel::toggleSoundFeedback,
+                    onToggleVibrationFeedback = viewModel::toggleVibrationFeedback,
                     onToggleTable = viewModel::toggleTable,
                     onSelectAllTables = viewModel::selectAllTables,
                     onOpenTable = viewModel::openTable,

@@ -33,6 +33,10 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Shuffle
 import androidx.compose.material.icons.filled.TableChart
 import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.filled.VolumeOff
+import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -71,6 +75,7 @@ import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.domain.TableMasteryRules
 import me.blog.korn123.gugudan.domain.WrongAnswerRules
 import me.blog.korn123.gugudan.model.FeedbackState
+import me.blog.korn123.gugudan.model.FeedbackSettings
 import me.blog.korn123.gugudan.model.GameMode
 import me.blog.korn123.gugudan.model.GugudanUiState
 import me.blog.korn123.gugudan.model.InputMode
@@ -92,6 +97,8 @@ fun GugudanApp(
     wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
+    onToggleSoundFeedback: () -> Unit,
+    onToggleVibrationFeedback: () -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
@@ -135,6 +142,8 @@ fun GugudanApp(
                         wrongAnswerCount = wrongAnswerCount,
                         onSelectGameMode = onSelectGameMode,
                         onSelectInputMode = onSelectInputMode,
+                        onToggleSoundFeedback = onToggleSoundFeedback,
+                        onToggleVibrationFeedback = onToggleVibrationFeedback,
                         onToggleTable = onToggleTable,
                         onSelectAllTables = onSelectAllTables,
                         onOpenTable = onOpenTable,
@@ -167,6 +176,8 @@ fun GugudanApp(
                 Screen.Play -> {
                     PlayScreen(
                         state = state,
+                        onToggleSoundFeedback = onToggleSoundFeedback,
+                        onToggleVibrationFeedback = onToggleVibrationFeedback,
                         onSubmitAnswer = onSubmitAnswer,
                         onAppendDigit = onAppendDigit,
                         onBackspaceDigit = onBackspaceDigit,
@@ -195,6 +206,8 @@ private fun HomeScreen(
     wrongAnswerCount: Int,
     onSelectGameMode: (GameMode) -> Unit,
     onSelectInputMode: (InputMode) -> Unit,
+    onToggleSoundFeedback: () -> Unit,
+    onToggleVibrationFeedback: () -> Unit,
     onToggleTable: (Int) -> Unit,
     onSelectAllTables: () -> Unit,
     onOpenTable: () -> Unit,
@@ -209,17 +222,30 @@ private fun HomeScreen(
                 .padding(horizontal = 20.dp, vertical = 24.dp),
         verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(
-                text = "구구단 게임",
-                style = MaterialTheme.typography.headlineLarge,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.primary,
-            )
-            Text(
-                text = "2단부터 9단까지 재미있게 익혀 보아요!",
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.Top,
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    text = "구구단 게임",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    text = "2단부터 9단까지 재미있게 익혀 보아요!",
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            FeedbackToggleButtons(
+                settings = state.feedbackSettings,
+                onToggleSound = onToggleSoundFeedback,
+                onToggleVibration = onToggleVibrationFeedback,
             )
         }
 
@@ -405,6 +431,69 @@ private fun HomeScreen(
                 text = "시작하기",
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
+            )
+        }
+    }
+}
+
+@Composable
+private fun FeedbackToggleButtons(
+    settings: FeedbackSettings,
+    onToggleSound: () -> Unit,
+    onToggleVibration: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        IconButton(onClick = onToggleSound) {
+            Icon(
+                imageVector =
+                    if (settings.soundEnabled) {
+                        Icons.Default.VolumeUp
+                    } else {
+                        Icons.Default.VolumeOff
+                    },
+                contentDescription =
+                    stringResource(
+                        if (settings.soundEnabled) {
+                            R.string.feedback_sound_on_description
+                        } else {
+                            R.string.feedback_sound_off_description
+                        },
+                    ),
+                tint =
+                    if (settings.soundEnabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    },
+            )
+        }
+        IconButton(onClick = onToggleVibration) {
+            Icon(
+                imageVector =
+                    if (settings.vibrationEnabled) {
+                        Icons.Default.Vibration
+                    } else {
+                        Icons.Outlined.Vibration
+                    },
+                contentDescription =
+                    stringResource(
+                        if (settings.vibrationEnabled) {
+                            R.string.feedback_vibration_on_description
+                        } else {
+                            R.string.feedback_vibration_off_description
+                        },
+                    ),
+                tint =
+                    if (settings.vibrationEnabled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
+                    },
             )
         }
     }
@@ -1274,6 +1363,8 @@ private val WRONG_ANSWER_DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPa
 @Composable
 private fun PlayScreen(
     state: GugudanUiState,
+    onToggleSoundFeedback: () -> Unit,
+    onToggleVibrationFeedback: () -> Unit,
     onSubmitAnswer: (Int) -> Unit,
     onAppendDigit: (Int) -> Unit,
     onBackspaceDigit: () -> Unit,
@@ -1302,21 +1393,31 @@ private fun PlayScreen(
                     )
                 }
 
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    StatBadge(label = "점수", value = "${state.score}")
-                    StatBadge(label = "콤보", value = "${state.combo}")
-                    if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
-                        StatBadge(
-                            label = "남은 시간",
-                            value = "${state.remainingSeconds}초",
-                            highlight = state.remainingSeconds <= 10,
-                        )
-                    } else {
-                        StatBadge(
-                            label = "문제",
-                            value = "${state.questionIndex + 1}/${state.totalQuestions}",
-                        )
-                    }
+                FeedbackToggleButtons(
+                    settings = state.feedbackSettings,
+                    onToggleSound = onToggleSoundFeedback,
+                    onToggleVibration = onToggleVibrationFeedback,
+                )
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                StatBadge(label = "점수", value = "${state.score}")
+                StatBadge(label = "콤보", value = "${state.combo}")
+                if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
+                    StatBadge(
+                        label = "남은 시간",
+                        value = "${state.remainingSeconds}초",
+                        highlight = state.remainingSeconds <= 10,
+                    )
+                } else {
+                    StatBadge(
+                        label = "문제",
+                        value = "${state.questionIndex + 1}/${state.totalQuestions}",
+                    )
                 }
             }
 
