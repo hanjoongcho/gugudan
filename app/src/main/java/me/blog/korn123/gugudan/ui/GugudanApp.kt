@@ -862,7 +862,7 @@ private fun HallOfFameEntryCard(
                     Icon(
                         imageVector = Icons.Default.Star,
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onTertiary,
+                        tint = MaterialTheme.colorScheme.onSecondary,
                     )
                 }
             }
@@ -1214,7 +1214,7 @@ private fun SpeedRankingRow(
                         fontWeight = FontWeight.ExtraBold,
                         color =
                             if (rank <= 3) {
-                                MaterialTheme.colorScheme.onTertiary
+                                MaterialTheme.colorScheme.onSecondary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
@@ -1296,7 +1296,7 @@ private fun HallOfFameRow(
                         fontWeight = FontWeight.ExtraBold,
                         color =
                             if (rank <= 3) {
-                                MaterialTheme.colorScheme.onTertiary
+                                MaterialTheme.colorScheme.onSecondary
                             } else {
                                 MaterialTheme.colorScheme.onSurfaceVariant
                             },
