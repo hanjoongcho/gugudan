@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Gugudan Game</string>
+    <string name="app_name">Times Table</string>
 
     <!-- Common -->
     <string name="action_back_to_home">Back to home</string>
