@@ -9,34 +9,34 @@
         android:fillColor="#FFFFFF"
         android:fillType="evenOdd"
         android:pathData="M44.26,37.67 L42.98,37.67 L44.61,29.5 L53.48,37.67 L54.76,37.67 L63.51,29.5 L65.14,37.67 L63.74,37.67 A5.13 5.13 0 0 1 68.88,42.8 L68.88,73.37 A5.13 5.13 0 0 1 63.74,78.5 L44.26,78.5 A5.13 5.13 0 0 1 39.12,73.37 L39.12,42.8 A5.13 5.13 0 0 1 44.26,37.67 Z M46.59,33.12 L45.54,37.67 L50.79,37.67 Z M61.41,33.12 L57.21,37.67 L62.46,37.67 Z M46.83,52.02 A1.52 1.52 0 1 1 49.86,52.02 A1.52 1.52 0 1 1 46.83,52.02 Z M58.14,52.02 A1.52 1.52 0 1 1 61.17,52.02 A1.52 1.52 0 1 1 58.14,52.02 Z" />
-    <!-- 수염 3쌍 (청록) -->
+    <!-- 수염 3쌍 (코랄) -->
     <path
-        android:strokeColor="#07ABB3"
+        android:strokeColor="#FF6B35"
         android:strokeWidth="1.1"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M50.42,56.87 L50.42,59.37 M45.38,56.05 L50.42,56.87 M45.01,57.99 L50.42,57.99 M45.38,59.93 L50.42,59.23" />
     <path
-        android:strokeColor="#07ABB3"
+        android:strokeColor="#FF6B35"
         android:strokeWidth="1.1"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M57.58,56.87 L57.58,59.37 M62.62,56.05 L57.58,56.87 M63,57.99 L57.58,57.99 M62.62,59.93 L57.58,59.23" />
-    <!-- 하단 3x4 글리프 (청록) -->
+    <!-- 하단 3x4 글리프 (코랄) -->
     <path
-        android:strokeColor="#07ABB3"
+        android:strokeColor="#FF6B35"
         android:strokeWidth="1.34"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M45.61,66.69 L47.15,66.69 A1.45 1.17 0 0 1 48.62,67.86 A1.45 1.17 0 0 1 47.15,69.03 L46.31,69.03 M47.15,69.03 A1.59 1.31 0 0 1 48.79,70.33 A1.59 1.31 0 0 1 47.15,71.64 L45.4,71.64" />
     <path
-        android:strokeColor="#07ABB3"
+        android:strokeColor="#FF6B35"
         android:strokeWidth="1.42"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
         android:pathData="M52.4,67.72 L55.65,71.31 M55.65,67.72 L52.4,71.31" />
     <path
-        android:strokeColor="#07ABB3"
+        android:strokeColor="#FF6B35"
         android:strokeWidth="1.36"
         android:strokeLineCap="round"
         android:strokeLineJoin="round"
