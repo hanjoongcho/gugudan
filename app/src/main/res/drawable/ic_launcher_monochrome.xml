@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 테마 아이콘(Android 13+)용 단색 레이어: 고양이 노트 실루엣 -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillType="evenOdd"
+        android:pathData="M44.26,37.67 L42.98,37.67 L44.61,29.5 L53.48,37.67 L54.76,37.67 L63.51,29.5 L65.14,37.67 L63.74,37.67 A5.13 5.13 0 0 1 68.88,42.8 L68.88,73.37 A5.13 5.13 0 0 1 63.74,78.5 L44.26,78.5 A5.13 5.13 0 0 1 39.12,73.37 L39.12,42.8 A5.13 5.13 0 0 1 44.26,37.67 Z M46.59,33.12 L45.54,37.67 L50.79,37.67 Z M61.41,33.12 L57.21,37.67 L62.46,37.67 Z M46.83,52.02 A1.52 1.52 0 1 1 49.86,52.02 A1.52 1.52 0 1 1 46.83,52.02 Z M58.14,52.02 A1.52 1.52 0 1 1 61.17,52.02 A1.52 1.52 0 1 1 58.14,52.02 Z" />
+</vector>
