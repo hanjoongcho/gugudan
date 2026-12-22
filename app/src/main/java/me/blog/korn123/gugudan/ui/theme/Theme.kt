@@ -5,8 +5,8 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 
-val CoralPrimary = Color(0xFFFF6B35)
-val CoralContainer = Color(0xFFFFE5DA)
+val TealPrimary = Color(0xFF12AFB6)
+val TealPrimaryContainer = Color(0xFFD2F1F3)
 val TealSecondary = Color(0xFF00A896)
 val TealContainer = Color(0xFFD7F5F0)
 val SunnyTertiary = Color(0xFFFFB703)
@@ -19,10 +19,10 @@ val WrongRed = Color(0xFFE04848)
 
 private val GugudanColorScheme =
     lightColorScheme(
-        primary = CoralPrimary,
+        primary = TealPrimary,
         onPrimary = Color.White,
-        primaryContainer = CoralContainer,
-        onPrimaryContainer = Color(0xFF5A1D06),
+        primaryContainer = TealPrimaryContainer,
+        onPrimaryContainer = Color(0xFF00363B),
         secondary = TealSecondary,
         onSecondary = Color.White,
         secondaryContainer = TealContainer,

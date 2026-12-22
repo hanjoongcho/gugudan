@@ -180,7 +180,7 @@ model  →  (없음)
 
 ### 4.4 테마와 색
 
-- 색은 `ui/theme/Theme.kt`의 토큰(`CoralPrimary`, `CoralContainer`, `TealSecondary`, `TealContainer`, `SunnyTertiary`, `WarmBackground`, `CardSurface`, `InkDark`, `InkMuted`, `CorrectGreen`, `WrongRed`) 또는 `MaterialTheme.colorScheme`을 씁니다.
+- 색은 `ui/theme/Theme.kt`의 토큰(`TealPrimary`, `TealPrimaryContainer`, `TealSecondary`, `TealContainer`, `SunnyTertiary`, `WarmBackground`, `CardSurface`, `InkDark`, `InkMuted`, `CorrectGreen`, `WrongRed`) 또는 `MaterialTheme.colorScheme`을 씁니다.
 - `Color(0xFF...)` 리터럴은 **`Theme.kt` 안에서만** 씁니다. 화면 코드에서 새 색을 만들지 말고 토큰을 추가하세요.
 - 글자는 `MaterialTheme.typography`를 기본으로 쓰고, 기존 화면의 `fontWeight`·`sp` 직접 지정은 그 화면을 고칠 때만 손댑니다.
 - 현재 테마는 **라이트 스킴 하나**입니다(`GugudanTheme`이 `lightColorScheme`만 사용). 다크 테마는 요청받았을 때 별도 PR로 추가합니다.
