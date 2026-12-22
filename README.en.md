@@ -6,6 +6,8 @@
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
 [![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/gugudan/wiki/Home-en)
 
+<img src="screenshots/ic_launcher.png" >
+
 An offline Android multiplication-table game built with Jetpack Compose, for practicing the 2–9 times tables and, in the challenge range, the 10–19 tables. It offers three game modes (table practice, random quiz, and a 60-second time attack) and two ways to answer (four choices or a number pad), and shows your score, combo, accuracy, and the times table on a single screen. Correct answers, misses, combo milestones, and new records each play a short sound and vibration, and sound and vibration can be turned off separately on the home and play screens. Missed questions are saved to a wrong-answer notebook and can be solved again in focused practice, and 60-second time-attack results can be registered under a nickname in the on-device Hall of Fame to compete for a top 10 within each practice range and answer-input combination. Finishing table practice or the random quiz with all 10 answers correct also times the run and records it on the fastest-time top 10 of the same Hall of Fame. Every screen is available in Korean and English and follows the device language.
 
 ## Documentation
