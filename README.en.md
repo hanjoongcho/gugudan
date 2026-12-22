@@ -21,7 +21,7 @@ More detail on usage, rules, and internals lives in the [wiki](https://github.co
 
 ## Download
 
-[![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
+[![Download APK](https://img.shields.io/badge/Download-APK-07ABB3)](https://github.com/hanjoongcho/gugudan/releases)
 
 - The latest APK is on [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest). The latest release is [v0.9.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.9.0) and the first release is [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1); every release ships an `app-release.apk` file.
 - Releases are published as SemVer `v*` tags. Pushing a tag makes GitHub Actions run the unit tests and build a signed release APK, then attach the APK to the GitHub Release automatically.
