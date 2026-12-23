@@ -1,151 +1,151 @@
-**한국어** | [English](README.en.md) | [위키](https://github.com/hanjoongcho/gugudan/wiki)
+**English** | [한국어](README_ko.md) | [Wiki](https://github.com/hanjoongcho/gugudan/wiki/Home-en)
 
-# 구구단 게임 (Gugudan)
+# Times Table
 
 [![GitHub Release](https://img.shields.io/github/v/release/hanjoongcho/gugudan?sort=semver&label=release)](https://github.com/hanjoongcho/gugudan/releases)
 [![License: GPL-3.0](https://img.shields.io/badge/license-GPL--3.0-blue.svg)](./LICENSE)
-[![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/gugudan/wiki)
+[![Wiki](https://img.shields.io/badge/docs-wiki-blue)](https://github.com/hanjoongcho/gugudan/wiki/Home-en)
 
 <img src="screenshots/ic_launcher.png" >
 
-2단부터 9단까지, 그리고 도전 범위에서는 10단부터 19단까지 연습할 수 있는 Jetpack Compose 기반 안드로이드 구구단 게임 앱입니다. 단별 연습·랜덤 퀴즈·60초 타임어택 세 가지 모드와 4지선다·직접 입력 두 가지 답 입력 방식을 제공하며, 점수와 콤보, 정답률, 구구단 표를 한 화면에서 확인할 수 있습니다. 정답·오답·콤보 달성·신기록 순간에는 짧은 효과음과 진동으로 피드백을 주고, 홈·플레이 화면에서 소리와 진동을 각각 끌 수 있습니다. 틀린 문제는 오답 노트에 저장해 두었다가 오답 집중 연습으로 다시 풀어 볼 수 있고, 60초 타임어택 결과는 닉네임과 함께 기기 안 명예의 전당에 남겨 연습 범위·답 입력 방식별 Top 10을 겨룰 수 있습니다. 단별 연습·랜덤 퀴즈를 10문제 모두 맞혀 끝내면 소요 시간을 재어 같은 명예의 전당의 최단시간 Top 10에도 남길 수 있습니다. 화면 문구는 한국어·영어 두 언어를 지원하고, 기기 언어 설정에 따라 자동으로 바뀝니다.
+**Times Table** (Korean: 구구단 게임, repository: gugudan) is an offline Android multiplication-table game built with Jetpack Compose, for practicing the 2–9 times tables and, in the challenge range, the 10–19 tables. It offers three game modes (table practice, random quiz, and a 60-second time attack) and two ways to answer (four choices or a number pad), and shows your score, combo, accuracy, and the times table on a single screen. Correct answers, misses, combo milestones, and new records each play a short sound and vibration, and sound and vibration can be turned off separately on the home and play screens. Missed questions are saved to a wrong-answer notebook and can be solved again in focused practice, and 60-second time-attack results can be registered under a nickname in the on-device Hall of Fame to compete for a top 10 within each practice range and answer-input combination. Finishing table practice or the random quiz with all 10 answers correct also times the run and records it on the fastest-time top 10 of the same Hall of Fame. Every screen is available in Korean and English and follows the device language.
 
-## 문서
+## Documentation
 
-더 자세한 사용법과 규칙, 내부 구조는 [위키](https://github.com/hanjoongcho/gugudan/wiki)에 정리해 두었습니다. 이 README는 앱 소개와 설치·빌드를 다루고, 위키는 규칙과 구현 설명을 더 깊게 다룹니다.
+The canonical documents live in this repository under `docs/` and are the single source of truth; the [wiki](https://github.com/hanjoongcho/gugudan/wiki/Home-en) is a reading mirror kept in step with them. This README introduces the app and covers installation and building; the docs under `docs/` go deeper into the rules and the implementation.
 
-| 페이지 | 내용 |
+| Page | What it covers |
 | --- | --- |
-| [게임 가이드](https://github.com/hanjoongcho/gugudan/wiki/게임-가이드) | 연습 범위, 답 입력 방식, 게임 모드, 구구단 표, 화면별 사용법, 오답 노트, 소리·진동 설정 |
-| [점수·별점·랭킹 규칙](https://github.com/hanjoongcho/gugudan/wiki/점수-별점-및-랭킹-규칙) | 점수·콤보 공식, 단별 정복 별점 기준, 60초 타임어택 명예의 전당과 10문제 최단시간 랭킹 규칙 |
-| [아키텍처 및 DB 스키마](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마) | 기술 스택, 저장소·패키지 구조와 계층 규칙, 수동 DI, Room DB v1→v4 테이블·마이그레이션, 테스트 전략, 빌드·CI |
-| [릴리스 히스토리](https://github.com/hanjoongcho/gugudan/wiki/릴리스-히스토리) | 릴리스 태그·날짜·주요 변경사항 |
+| [Game Guide](./docs/game-guide.en.md) | Practice ranges, answer input, game modes, the times table, screen-by-screen usage, the wrong-answer notebook, sound and vibration settings |
+| [Scoring, Stars & Ranking](./docs/scoring-stars-and-ranking.en.md) | Score and combo formula, table-mastery star criteria, the 60-second time-attack Hall of Fame, and the fastest 10-question ranking rules |
+| [Architecture & Database](./docs/architecture.en.md) | Tech stack, repository and package layout with layer rules, manual DI, Room DB v1→v4 tables and migrations, test strategy, build and CI |
+| [Release History](./docs/release-history.en.md) | Release tags, dates, and highlights |
 
-## 다운로드
+## Download
 
 [![Download APK](https://img.shields.io/badge/Download-APK-FF6B35)](https://github.com/hanjoongcho/gugudan/releases)
 
-- 최신 APK는 [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest)에서 내려받을 수 있습니다. 최신 릴리스는 [v0.9.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.9.0), 첫 릴리스는 [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1)이며, 릴리스마다 `app-release.apk` 파일이 첨부됩니다.
-- 릴리스는 SemVer 형식의 `v*` 태그로 배포합니다. 태그를 푸시하면 GitHub Actions가 단위 테스트와 서명된 릴리스 APK 빌드를 수행하고, APK를 GitHub Release에 자동으로 첨부합니다.
-- 최소 지원 버전은 Android 8.0(API 26)입니다.
+- The latest APK is on [GitHub Releases](https://github.com/hanjoongcho/gugudan/releases/latest). The latest release is [v0.12.0](https://github.com/hanjoongcho/gugudan/releases/tag/v0.12.0) and the first release is [v0.0.1](https://github.com/hanjoongcho/gugudan/releases/tag/v0.0.1); every release ships an `app-release.apk` file.
+- Releases are published as SemVer `v*` tags. Pushing a tag makes GitHub Actions run the unit tests and build a signed release APK, then attach the APK to the GitHub Release automatically.
+- The minimum supported version is Android 8.0 (API 26).
 
-## 스크린샷
+## Screenshots
 
 <table>
   <tr>
-    <td align="center" width="20%"><img src="./docs/images/ko-01-home.png" height="420" alt="홈 화면 - 구구단 표·오답 노트·명예의 전당 카드와 연습 범위, 게임 모드 선택"></td>
-    <td align="center" width="20%"><img src="./docs/images/ko-02-wrong-notes.png" height="420" alt="오답 노트 - 틀린 문제 목록과 오답 집중 연습"></td>
-    <td align="center" width="20%"><img src="./docs/images/ko-03-play.png" height="420" alt="플레이 화면 - 점수·콤보·진행률과 숫자 키패드"></td>
-    <td align="center" width="20%"><img src="./docs/images/ko-04-result.png" height="420" alt="결과 화면 - 점수, 정답, 정확도, 최대 콤보와 5단 정복"></td>
-    <td align="center" width="20%"><img src="./docs/images/ko-05-hall-of-fame.png" height="420" alt="명예의 전당 - 60초 타임어택·10문제 최단시간 Top 10과 연습 범위·답 입력 방식 필터"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-01-home.png" height="420" alt="Home screen - times table, wrong answers, and Hall of Fame cards with practice range and game mode"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-02-wrong-answers.png" height="420" alt="Wrong answers - the questions to review and focused practice"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-03-play.png" height="420" alt="Play screen - score, combo, progress, and the number pad"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-04-result.png" height="420" alt="Result screen - score, correct, accuracy, max combo, and Table 5 mastered"></td>
+    <td align="center" width="20%"><img src="./docs/images/en-05-hall-of-fame.png" height="420" alt="Hall of Fame - 60-second time-attack and fastest-10 top 10s with practice range and answer-input filters"></td>
   </tr>
   <tr>
-    <td align="center" width="20%"><b>홈 · 모드 선택</b><br>연습 범위와 게임 모드,<br>구구단 표·명예의 전당</td>
-    <td align="center" width="20%"><b>오답 노트</b><br>틀린 문제 목록과<br>오답 집중 연습 시작</td>
-    <td align="center" width="20%"><b>플레이 · 직접 입력</b><br>점수·콤보·진행률과<br>숫자 키패드</td>
-    <td align="center" width="20%"><b>결과 · 단별 정복</b><br>점수·정확도·최대 콤보와<br>받은 별</td>
-    <td align="center" width="20%"><b>명예의 전당</b><br>60초 타임어택·최단시간<br>Top 10과 필터</td>
+    <td align="center" width="20%"><b>Home · mode selection</b><br>Practice range and game mode,<br>times table and Hall of Fame</td>
+    <td align="center" width="20%"><b>Wrong answers</b><br>Missed questions and<br>focused practice</td>
+    <td align="center" width="20%"><b>Play · number pad</b><br>Score, combo, progress<br>and the number pad</td>
+    <td align="center" width="20%"><b>Result · table mastery</b><br>Score, accuracy, combo<br>and stars earned</td>
+    <td align="center" width="20%"><b>Hall of Fame</b><br>Time attack and fastest time<br>top 10s with filters</td>
   </tr>
 </table>
 
-## 주요 기능
+## Features
 
-아래는 기능 요약입니다. 화면별 사용법 전체는 [게임 가이드](https://github.com/hanjoongcho/gugudan/wiki/게임-가이드), 점수·별점·랭킹 계산 규칙은 [점수·별점·랭킹 규칙](https://github.com/hanjoongcho/gugudan/wiki/점수-별점-및-랭킹-규칙)에 정리해 두었습니다.
+What follows is a feature summary. Screen-by-screen usage is in the [Game Guide](./docs/game-guide.en.md), and the scoring, star, and ranking rules are in [Scoring, Stars & Ranking](./docs/scoring-stars-and-ranking.en.md).
 
-### 게임 모드
+### Game modes
 
-- **연습 범위 선택** — 홈의 `연습 범위`에서 `2~9단`(기본)과 `10~19단`(확장) 중 하나를 고릅니다. `10~19단`을 고르면 단 선택 칩이 `10단`\~`19단`으로 바뀌고, 단별 연습·랜덤 퀴즈·60초 타임어택이 모두 그 범위에서 출제돼요. 확장 범위는 `19 × 19 = 361`까지 나오고, 구구단 표도 `10 × 1` \~ `19 × 19` 전체를 보여 줍니다.
-- **단별 연습 (10문제)** — 고른 범위(2\~9단 또는 10\~19단) 안에서 원하는 단을 골라 10문제를 풀어요. 여러 단을 동시에 고를 수 있고, 최소 한 단은 항상 선택된 상태로 유지됩니다. `전체 선택`으로 그 범위의 모든 단을 한 번에 고를 수도 있습니다.
-- **구구단 표 (학습표)** — 홈의 `구구단 표` 카드로 들어가면 홈에서 고른 연습 범위(2\~9단 또는 10\~19단)의 단을 골라 `N × 1` \~ `N × 9`(10\~19단은 `N × 19`까지) 전체 식과 답을 한 화면에서 볼 수 있어요. 식을 탭하면 그 줄이 강조되고, 아래 `이 단 연습하기` 버튼으로 지금 고른 답 입력 방식 그대로 해당 단 10문제 연습을 바로 시작합니다.
-- **랜덤 퀴즈 (10문제)** — 고른 범위(2\~9단 또는 10\~19단) 전체에서 무작위로 10문제가 출제됩니다.
-- **60초 타임어택** — 고른 범위에서 60초 동안 문제가 계속 이어지고, 남은 시간 10초 이하가 되면 시간 배지가 빨간색으로 강조됩니다. 최고 점수는 `SharedPreferences`(`gugudan_prefs` / `best_time_attack_score`)에 저장되어 홈 화면 카드에 표시되고, 기록을 갱신하면 결과 화면 제목이 `신기록 달성!`으로 바뀝니다.
-- 단별 연습·랜덤 퀴즈는 10문제를 모두 풀면 자동으로 결과 화면으로 이동합니다.
+- **Practice range** — On the home screen, pick either `2~9` (default) or `10~19` (extended) under `Practice range`. Choosing `10~19` switches the table chips to `×10`–`×19`, and table practice, random quiz, and the 60-second time attack all draw from that range. The extended range goes up to `19 × 19 = 361`, and the times table shows `10 × 1` through `19 × 19` as well.
+- **Table practice (10 questions)** — Pick the tables you want within the selected range (2–9 or 10–19) and solve 10 questions. Several tables can be selected at once, and at least one table always stays selected. `Select all` picks every table in that range in one tap.
+- **Times table (study chart)** — The `Times table` card on the home screen opens the tables of the practice range chosen there (2–9 or 10–19); you can read every expression and answer from `N × 1` to `N × 9` (up to `N × 19` for 10–19) on one screen. Tapping a row highlights it, and the `Practice this table` button below starts 10 questions for that table with the answer-input mode you already chose.
+- **Random quiz (10 questions)** — 10 questions are drawn at random from the whole selected range (2–9 or 10–19).
+- **60-second time attack** — Questions keep coming for 60 seconds within the selected range, and the time badge turns red once 10 seconds or less remain. The best score is stored in `SharedPreferences` (`gugudan_prefs` / `best_time_attack_score`) and shown on the home screen card; when you beat it, the result screen title changes to `New record!`.
+- Table practice and random quiz move to the result screen automatically after all 10 questions.
 
-### 단별 정복 · 별점
+### Table mastery · stars
 
-- 한 단만 골라 10문제를 끝까지 풀면 정확도에 따라 그 단의 별을 받아요. 100% `★★★`, 80% 이상 `★★☆`, 그 외에는 완료한 것만으로 `★☆☆`입니다.
-- 별점과 최고 정확도는 그 단의 최고 기록으로 기기 안 Room DB(`gugudan.db`의 `table_mastery` 테이블)에 저장돼요. 다음 연습이 더 낮은 정확도로 끝나도 이미 받은 별과 최고 정확도는 내려가지 않고 연습 횟수만 늘어납니다.
-- 홈 화면의 `2단`\~`9단` 선택 칩에 그 단에 받은 별이 함께 보이고, 칩 아래에 2\~9단 전체에서 모은 별(`N / 24`)과 진행률 막대가 표시돼요.
-- 단별 연습 결과 화면에는 `N단 정복` 카드로 이번 정확도·최고 정확도·최고 기록 갱신 여부와 모은 별 합계를 함께 보여 줍니다.
-- 여러 단을 한꺼번에 고른 연습, 랜덤 퀴즈, 60초 타임어택, 오답 집중 연습은 한 단의 정확도를 매길 수 없어 별점에 반영되지 않아요.
-- 별점은 2\~9단 정복 기준이라 `10~19단` 확장 범위 연습에는 매기지 않습니다. 확장 범위에서는 단 선택 칩에 별 대신 단 이름만 보이고, 모은 별 진행률도 2\~9단 기준(`N / 24`) 그대로입니다.
+- Finish all 10 questions with a single table selected and you earn stars for that table based on accuracy: 100% `★★★`, 80% or above `★★☆`, anything else `★☆☆` just for finishing.
+- Stars and best accuracy per table are stored as that table's best record in the on-device Room DB (the `table_mastery` table of `gugudan.db`). A later run with lower accuracy never lowers the stars or best accuracy you already earned — only the practice count goes up.
+- The `×2`–`×9` chips on the home screen show the stars earned for each table, and below the chips you see the stars collected across all of 2–9 (`N / 24`) with a progress bar.
+- The table-practice result screen shows a `Table N mastered` card with this run's accuracy, the best accuracy, whether the best record was beaten, and the star total.
+- Practice with several tables selected, the random quiz, the 60-second time attack, and focused wrong-answer practice can't be scored for a single table, so they don't count toward stars.
+- Stars are a 2–9 mastery measure, so they are not awarded for practice in the `10–19` extended range. In the extended range the chips show only table names, and the star progress stays at the 2–9 total (`N / 24`).
 
-### 로컬 명예의 전당
+### Local Hall of Fame
 
-- **4개 조합별 Top 10** — 60초 타임어택 결과를 연습 범위(`2~9단` / `10~19단`) × 답 입력 방식(`4지선다` / `직접 입력`) 4개 조합으로 나눠 각각 Top 10을 기기 안 Room DB(`gugudan.db`의 `hall_of_fame_entries` 테이블)에 저장합니다. 점수가 높은 순서로 정렬하고, 점수가 같으면 정확도 → 최대 콤보 → 먼저 달성한 시각 순으로 순위를 정합니다.
-- **결과 화면에서 닉네임 등록** — 타임어택이 0점보다 높게 끝나면 결과 화면에 `명예의 전당 등록` 카드가 나타납니다. 닉네임(최대 12자)을 입력해 `등록하기`를 누르면 순위를 알려 주고, 마지막에 입력한 닉네임은 `SharedPreferences`(`gugudan_prefs` / `hall_of_fame_nickname`)에 저장되어 다음 등록 때 미리 채워집니다. 한 판은 한 번만 등록할 수 있고, Top 10에 들지 못하면 점수와 함께 그 사실만 안내합니다.
-- **명예의 전당 화면** — 홈의 `명예의 전당` 카드로 들어가면 화면 위쪽 탭에서 `60초 타임어택`과 `10문제 최단시간` 보드를 전환하고, `2~9단`/`10~19단`과 `4지선다`/`직접 입력` 필터를 바꿔 가며 Top 10을 봅니다. 각 항목에 순위, 닉네임, 점수, 정확도, 최대 콤보, 달성 날짜가 기기 로케일에 맞춰 표시되고, 기록이 없으면 빈 상태 안내가 나옵니다.
-- **기록 초기화** — 화면 아래 `기록 전체 지우기`는 확인 다이얼로그를 거쳐 지금 고른 보드·조합의 Top 10만 지웁니다. 오답 노트·단별 정복 기록은 그대로 남습니다.
+- **A top 10 for each of four combinations** — Time-attack results are kept separately for the practice range (`2~9` / `10~19`) and answer input (`4 choices` / `number pad`), each with its own top 10 in the on-device Room DB (the `hall_of_fame_entries` table of `gugudan.db`). Records are ordered by score, then accuracy, then max combo, then the earlier achievement time.
+- **Nickname on the result screen** — A time attack that ends above 0 points shows a `Hall of Fame entry` card on the result screen. Enter a nickname (up to 12 characters) and press `Register` to see the rank; the last nickname is stored in `SharedPreferences` (`gugudan_prefs` / `hall_of_fame_nickname`) and filled in next time. A round can be registered once, and a score outside the top 10 is answered with that fact only.
+- **Hall of Fame screen** — The `Hall of Fame` card on the home screen opens a screen where the tabs at the top switch between the `60-second time attack` and `fastest 10 questions` boards, and the `2~9`/`10~19` and `4 choices`/`number pad` filters switch the top 10. Each time-attack row shows the rank, nickname, score, accuracy, max combo, and the achievement date in the device locale, with an empty-state card when nothing is recorded.
+- **Clearing records** — `Clear all records` at the bottom asks for confirmation and then clears only the top 10 of the selected board and combination. The wrong-answer notebook and per-table mastery records stay.
 
-### 10문제 최단시간 랭킹
+### Fastest 10-question ranking
 
-- **소요 시간 측정** — 단별 연습·랜덤 퀴즈(10문제)를 시작하면 플레이 화면 상단에 소요 시간이 `0.0초`부터 0.1초 단위로 표시됩니다. 시간은 첫 문제가 나온 순간부터 마지막 문제의 답을 제출한 순간까지 세고, 정답 피드백을 기다리는 시간은 넣지 않습니다. 기기 시간을 바꿔도 기록이 튀지 않도록 부팅 후 흐른 시간(`SystemClock.elapsedRealtime()`)을 쓰는 단조 시계로 잽니다.
-- **10문제 만점(10/10)만 등록** — 오답을 누르며 빨리 끝내는 꼼수를 막기 위해, 10문제를 **모두 맞혔을 때만** 최단시간 랭킹에 등록할 수 있습니다. 오답이 섞이면 결과 화면에 이번 소요 시간은 그대로 보여 주고, 10문제를 모두 맞혀야 등록할 수 있다고 안내합니다.
-- **결과 화면** — 이번 판의 소요 시간과 모드를 카드로 보여 주고, 10문제를 모두 맞혔으면 닉네임을 입력해 랭킹에 남깁니다. 등록한 기록이 1위면 `최단시간 신기록!` 배지가 함께 나오고, Top 10 밖이면 그 사실만 안내합니다. 닉네임은 60초 타임어택과 같은 최근 닉네임(`SharedPreferences` / `hall_of_fame_nickname`)을 함께 씁니다.
-- **4개 조합별 Top 10** — 연습 범위(`2~9단` / `10~19단`) × 답 입력 방식(`4지선다` / `직접 입력`) 4개 조합마다 Top 10을 기기 안 Room DB(`gugudan.db`의 `speed_ranking_entries` 테이블)에 저장합니다. 소요 시간이 짧은 순서로 정렬하고, 시간이 같으면 먼저 달성한 시각 순으로 순위를 정합니다.
-- **명예의 전당에서 함께 조회** — 명예의 전당 화면 위쪽 탭에서 `10문제 최단시간`을 고르면 범위·입력 방식 필터에 맞는 최단시간 Top 10이 순위, 닉네임, 모드(`단별 연습`/`랜덤 퀴즈`), 달성 날짜, 소요 시간과 함께 표시됩니다.
+- **Timing a run** — Starting table practice or the random quiz (10 questions) shows the elapsed time at the top of the play screen, ticking every 0.1 seconds. The clock runs from the moment the first question appears to the moment the tenth answer is submitted, so the feedback delay after the last answer is not counted. It uses a monotonic clock (time since boot, `SystemClock.elapsedRealtime()`) so changing the device time never skews a record.
+- **Perfect 10/10 only** — To keep fast runs from cutting corners with wrong answers, a time can be registered only when **all 10 questions are answered correctly**. With any miss the result screen still shows the time, with a note that a perfect run is required to register it.
+- **Result screen** — A card shows this run's time and mode; after a perfect run you can enter a nickname and save it. A saved time that lands at #1 shows a `New fastest record!` badge, and a time outside the top 10 is answered with that fact only. The nickname is shared with the 60-second time attack (`SharedPreferences` / `hall_of_fame_nickname`).
+- **A top 10 for each of four combinations** — Each practice range (`2~9` / `10~19`) × answer input (`4 choices` / `number pad`) combination keeps its own top 10 in the on-device Room DB (the `speed_ranking_entries` table of `gugudan.db`). Records are ordered by the shortest time, then the earlier achievement time on a tie.
+- **Viewed from the Hall of Fame** — Choosing the `fastest 10 questions` tab at the top of the Hall of Fame screen shows that board's top 10 with the rank, nickname, mode (`Table practice`/`Random quiz`), achievement date, and elapsed time.
 
-### 소리 · 진동 피드백
+### Sound · vibration feedback
 
-- 정답·오답·콤보 달성·게임 종료/신기록 순간에 짧은 합성 효과음과 진동이 함께 재생됩니다. 정답은 맑게 올라가는 두 음, 오답은 낮게 내려가는 두 음, 5콤보마다(5·10·15…) 짧은 아르페지오, 게임이 끝나면 내려가는 종지음, 최고 점수·최고 별을 갱신하면 팡파르가 울립니다.
-- 효과음은 외부 음원 파일 없이 앱 안에서 직접 합성한 16-bit WAV(`res/raw/sfx_*.wav`)를 `SoundPool`로 재생해 지연을 줄였고, 진동은 `VibrationEffect` 파형으로 냅니다. 소리·진동 장치가 없거나 재생에 실패해도 게임은 그대로 진행됩니다.
-- 홈 화면 제목 옆과 플레이 화면 상단의 스피커·진동 아이콘으로 **소리**와 **진동**을 각각 끄고 켤 수 있습니다. 설정은 `SharedPreferences`(`gugudan_prefs` / `feedback_sound_enabled`·`feedback_vibration_enabled`)에 저장되어 앱을 다시 켜도 유지되고, 둘 다 끄면 아무 소리·진동도 나지 않습니다.
+- A short synthesized sound and a vibration play on every correct answer, miss, combo milestone, and game end or new record. Correct answers rise through two clean notes, misses fall through two low notes, every 5-combo milestone (5, 10, 15…) gets a short arpeggio, finishing a game ends on a falling cadence, and beating a best score or best stars sounds a fanfare.
+- The effects are 16-bit WAV files (`res/raw/sfx_*.wav`) synthesized inside the app with no external audio assets and played through `SoundPool` to keep latency low; vibration uses `VibrationEffect` waveforms. If the device has no sound or vibration hardware, or playback fails, the game carries on as usual.
+- The speaker and vibration icons next to the home screen title and at the top of the play screen turn **sound** and **vibration** off and on separately. The settings are stored in `SharedPreferences` (`gugudan_prefs` / `feedback_sound_enabled` and `feedback_vibration_enabled`) and survive an app restart; with both off, no sound or vibration plays at all.
 
-### 답 입력 방식
+### Answer input
 
-- **4지선다** — 정답을 포함한 서로 다른 4개의 보기가 2×2 버튼으로 표시됩니다. 오답 보기는 정답 ±1, ±2, ±10과 이웃한 단의 곱처럼 헷갈리기 쉬운 값에서 뽑아, 눈으로만 찍지 않고 계산하게 만듭니다. 10\~19단에서도 정답 최대 `361`까지 같은 규칙으로 서로 다른 보기 4개를 만듭니다.
-- **직접 입력** — 0부터 9까지 숫자 키패드, 지우기(⌫), 확인 버튼으로 답을 입력합니다. 최대 세 자리(`19 × 19 = 361` 대응)까지 입력할 수 있고, 답은 입력한 숫자를 그대로 채점합니다.
-- 홈 화면의 분할 버튼에서 다음 게임에 쓸 입력 방식을 미리 고릅니다.
+- **Four choices** — The correct answer and three different distractors appear in a 2×2 grid of buttons. Distractors are drawn from easily confused values such as the answer ±1, ±2, ±10 and the product of a neighboring table, so you have to calculate rather than guess by eye. In the 10–19 range, four different choices are built the same way even though the answer can reach `361`.
+- **Number pad** — Enter the answer with the digits 0–9, delete (⌫), and the OK button. Up to three digits can be entered (enough for `19 × 19 = 361`), and the digits you entered are graded as they are.
+- On the home screen, choose the answer-input mode for the next game from the split button.
 
-### 점수 · 콤보
+### Score · combo
 
-- 정답 1문제당 기본 **10점**에 콤보 보너스 **(`콤보-1`) × 2점**이 더해집니다.
-- 콤보 보너스는 최대 **+10점**(6콤보 이상)까지만 올라가므로 문제당 최대 **20점**입니다.
-- 오답이면 점수를 얻지 못하고 콤보가 0으로 초기화됩니다. 10문제를 모두 맞히고 콤보를 이어 가면 최대 **170점**입니다.
-- 정답은 초록색, 오답은 빨간색으로 보기와 피드백 배너가 표시되며, 정답은 0.32초, 오답은 0.7초 뒤 다음 문제로 넘어갑니다. 오답일 때는 정답도 함께 알려 줍니다.
+- Each correct answer is worth a base **10 points** plus a combo bonus of **(`combo` − 1) × 2 points**.
+- The combo bonus caps at **+10 points** (6 combo and above), so a question is worth at most **20 points**.
+- A miss scores nothing and resets the combo to 0. Getting all 10 questions right while keeping the combo going is worth at most **170 points**.
+- Correct choices and the feedback banner turn green, wrong ones red; the next question appears after 0.32 seconds for a correct answer and 0.7 seconds for a miss. On a miss the correct answer is shown too.
 
-### 결과 · 오답 복습
+### Result · wrong-answer review
 
-- 결과 화면에서 **점수 · 정답 수 · 정확도 · 최대 콤보**를 한 장의 카드로 확인합니다. 정확도는 `정답 수 ÷ 푼 문제 수`를 백분율로 표시합니다.
-- 정확도에 따라 격려 문구가 달라집니다. (100% · 80% 이상 · 그 외)
-- 틀린 문제는 `다시 볼 문제` 목록에 `7 × 4 = 28`, `내 답: 27` 형태로 모아 보여 주어 바로 복습할 수 있습니다.
-- `다시 하기`로 같은 설정에서 새 게임을, `홈으로`로 설정 화면을 다시 열 수 있습니다.
+- The result screen collects **score · correct answers · accuracy · max combo** in a single card. Accuracy is `correct ÷ questions answered`, shown as a percentage.
+- The encouragement message changes with accuracy (100%, 80% or above, and everything else).
+- Missed questions are listed under `Review these (N)` as `7 × 4 = 28` with `Your answer: 27`, ready for review.
+- `Play again` starts a new game with the same settings, and `Back to home` reopens the setup screen.
 
-### 오답 노트 · 오답 집중 연습
+### Wrong-answer notebook · focused practice
 
-- **오답 노트 (Room 영구 저장)** — 단별 연습·랜덤 퀴즈·타임어택에서 틀린 문제는 기기 안 Room DB(`gugudan.db`의 `wrong_answers` 테이블)에 저장되어 앱을 껐다 켜도 그대로 남습니다. 같은 문제를 또 틀리면 누적 오답 횟수와 최근에 낸 답, 마지막 오답 시각이 갱신되고, 복습에서 맞혀 해제된 뒤 다시 틀리면 목록에 다시 올라옵니다.
-- **홈 화면 배지** — 홈의 `오답 노트` 카드에 지금 복습할 오답 개수가 `N개`로 표시되고, `틀린 문제 N개를 모아 다시 풀어요`라고 안내합니다. 복습할 오답이 없으면 `지금은 복습할 오답이 없어요`로 표시됩니다.
-- **오답 노트 화면** — 오답을 많이 낸 순서로 목록을 보여 주고, 각 항목에 `7 × 8 = 56` 식과 답, `누적 N회 오답`, 최근에 낸 답, 마지막 오답 날짜를 함께 표시합니다. 항목별로 복습 완료(해제)할 수 있고, `전체 비우기`는 확인 다이얼로그를 거쳐 목록에서만 지웁니다. 누적 오답 기록은 그대로 남습니다.
-- **오답 집중 연습** — `오답 집중 연습 시작`을 누르면 복습할 오답에서 중복 없이 섞어 최대 10문제를 출제합니다. 정답을 맞히면 그 문제는 오답 노트에서 해제되고, 틀리면 다시 누적됩니다. 고른 4지선다·직접 입력 방식은 그대로 유지되며, 끝나면 `오답 연습 결과` 화면에서 점수·정확도를 확인하고 `오답 노트`나 `다시 연습`으로 이어 갈 수 있습니다.
+- **Wrong-answer notebook (stored permanently in Room)** — Questions missed in table practice, the random quiz, or the time attack are stored in the on-device Room DB (the `wrong_answers` table of `gugudan.db`), so they survive closing and reopening the app. Missing the same question again updates the accumulated miss count, the most recent answer, and the last-missed time; a question cleared by answering it correctly in review comes back to the list if you miss it again.
+- **Home screen badge** — The `Wrong answers` card on the home screen shows how many wrong answers are waiting as `N`, with `N wrong answers collected — solve them again`. With nothing to review it reads `Nothing to review right now`.
+- **Wrong-answer notebook screen** — The list is ordered by how often you missed each question, and each entry shows the expression and answer such as `7 × 8 = 56`, `Missed N times`, the most recent answer, and the last-missed date. Each entry can be marked as reviewed, and `Clear all` empties the review list only after a confirmation dialog; the accumulated history stays.
+- **Focused wrong-answer practice** — `Start wrong-answer practice` picks up to 10 questions from the notebook, shuffled without duplicates. Answering one correctly removes it from the notebook, and missing it adds to its count again. The four-choice or number-pad mode you chose stays the same, and when the round ends the `Wrong-answer practice result` screen shows your score and accuracy with paths on to `Wrong answers` or `Practice again`.
 
-## 기술 스택
+## Tech stack
 
-Kotlin 2.4.21과 Jetpack Compose(Material 3) 기반의 MVVM 앱입니다. 게임 규칙은 `domain`에 두고, 모든 기록은 기기 안 Room 2.8.5(DB v4)와 `SharedPreferences`에만 저장합니다. 빌드는 Android Gradle Plugin 9.4.1·Gradle 9.6.0·JDK 17에 `compileSdk` 37 / `minSdk` 26이고, 테스트는 JUnit·Robolectric 기반 JVM 단위 테스트 24개 클래스(`@Test` 137개)입니다.
+An MVVM app on Kotlin 2.4.21 and Jetpack Compose (Material 3): the game rules live in `domain`, and every record is kept only on the device, in Room 2.8.5 (DB v4) and `SharedPreferences`. The build uses Android Gradle Plugin 9.4.1, Gradle 9.6.0 and JDK 17 with `compileSdk` 37 / `minSdk` 26, and the JVM unit tests are 25 test classes across 24 files (137 `@Test` methods), with four in-memory fake DAOs alongside them.
 
-의존성 버전과 DB 스키마·테스트·CI까지 담은 전체 표는 [아키텍처 및 DB 스키마 › 기술 스택](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#2-기술-스택)에 있습니다.
+The full table, covering dependency versions, the DB schema, tests and CI, is in [Architecture & Database › Tech stack](./docs/architecture.en.md#2-tech-stack).
 
-## 프로젝트 구조
+## Project structure
 
-`app` 단일 모듈을 `ui` / `domain` / `data` / `model` 네 패키지로 나눴습니다. 순수 Kotlin 규칙은 `domain`, Room Entity·DAO와 Repository 구현은 `data`, Compose 화면과 ViewModel은 `ui`에 있습니다.
+A single `app` module split into `ui` / `domain` / `data` / `model`: pure Kotlin rules in `domain`, Room entities, DAOs and repository implementations in `data`, and Compose screens and the ViewModel in `ui`.
 
-폴더 전체 구성은 [아키텍처 및 DB 스키마 › 저장소 구조](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#3-저장소-구조), 패키지별 파일과 계층 규칙은 [패키지 구조](https://github.com/hanjoongcho/gugudan/wiki/아키텍처-및-DB-스키마#4-패키지-구조)에 정리해 두었습니다.
+The whole folder layout is in [Architecture & Database › Repository layout](./docs/architecture.en.md#3-repository-layout), and the per-package files and layer rules are in [Package structure](./docs/architecture.en.md#4-package-structure). Working conventions for coding agents are in [AGENTS.md](./AGENTS.md) (in Korean).
 
-## 빌드 및 테스트
+## Build and test
 
-Android SDK(플랫폼 37)와 JDK 17이 필요합니다.
+Android SDK (platform 37) and JDK 17 are required.
 
 ```bash
-# 단위 테스트 (문제 생성, 보기 중복 여부, 점수 계산 규칙, 피드백 판정, 설정 저장, 명예의 전당 순위)
+# unit tests (question generation, duplicate choices, scoring rules, feedback decisions, settings storage, Hall of Fame ranking)
 ./gradlew testDebugUnitTest
 
-# 디버그 APK 빌드 → app/build/outputs/apk/debug/
+# debug APK → app/build/outputs/apk/debug/
 ./gradlew assembleDebug
 
-# 릴리스 APK 빌드 → app/build/outputs/apk/release/
+# release APK → app/build/outputs/apk/release/
 ./gradlew assembleRelease
 ```
 
-릴리스 빌드는 다음 네 가지 환경 변수가 모두 있을 때만 서명됩니다. 값이 없으면 서명되지 않은 APK가 만들어집니다.
+The release build is signed only when all four environment variables below are present. Without them an unsigned APK is produced.
 
 ```bash
 export ANDROID_KEYSTORE_PATH=/path/to/release.jks
@@ -155,29 +155,29 @@ export ANDROID_KEY_PASSWORD=********
 ./gradlew assembleRelease
 ```
 
-버전은 `-PversionCode`, `-PversionName`으로 지정할 수 있습니다. 값이 없으면 현재 앱 버전인 `versionCode 10`, `versionName v0.9.0`으로 빌드됩니다.
+The version can be set with `-PversionCode` and `-PversionName`. Without them the build uses the current app version, `versionCode 13` and `versionName v0.12.0`.
 
 ```bash
-./gradlew assembleRelease -PversionCode=8 -PversionName=v0.7.0
+./gradlew assembleRelease -PversionCode=12 -PversionName=v0.11.0
 ```
 
-## 릴리스 배포
+## Publishing a release
 
-지금까지의 릴리스 태그·날짜·주요 변경사항은 [릴리스 히스토리](https://github.com/hanjoongcho/gugudan/wiki/릴리스-히스토리)에 정리해 두었습니다.
+Release tags, dates, and highlights so far are collected in the [Release History](./docs/release-history.en.md).
 
-`v*` 형식의 SemVer 태그를 푸시하면 `.github/workflows/gugudan-release-apk.yml` 워크플로가 실행됩니다.
+Pushing a SemVer tag in the `v*` form runs the `.github/workflows/gugudan-release-apk.yml` workflow.
 
 ```bash
-git tag v0.9.0
-git push origin v0.9.0
+git tag v0.12.0
+git push origin v0.12.0
 ```
 
-1. JDK 17과 Android SDK(플랫폼 37)를 준비하고, `KEYSTORE_BASE64` 시크릿을 디코딩해 키스토어를 만듭니다.
-2. 태그 이름에서 `v`를 뗀 값을 `versionName`으로 사용해 `./gradlew testDebugUnitTest assembleRelease`를 실행합니다. (`v0.9.0` → `versionName 0.9.0`)
-3. `apksigner`로 APK 서명을 검증한 뒤 `app-release.apk`를 아티팩트로 업로드하고, 태그 이름으로 GitHub Release를 만들어 APK와 자동 생성된 릴리스 노트를 첨부합니다.
+1. It sets up JDK 17 and the Android SDK (platform 37) and recreates the keystore by decoding the `KEYSTORE_BASE64` secret.
+2. It runs `./gradlew testDebugUnitTest assembleRelease`, using the tag name without `v` as `versionName` (`v0.12.0` → `versionName 0.12.0`).
+3. It verifies the APK signature with `apksigner`, uploads `app-release.apk` as an artifact, and creates a GitHub Release under the tag name with the APK and auto-generated release notes attached.
 
-워크플로를 수동 실행할 때는 `release_tag` 입력에 태그를 넣으면 같은 과정을 거쳐 Release가 만들어지고, 비워 두면 APK 아티팩트만 업로드됩니다. 필요한 시크릿은 `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, `KEY_PASSWORD` 네 가지입니다.
+To run the workflow by hand, put a tag in the `release_tag` input and it goes through the same steps to create a Release; leave it empty and only the APK artifact is uploaded. The secrets it needs are `KEYSTORE_BASE64`, `KEYSTORE_PASSWORD`, `KEY_ALIAS`, and `KEY_PASSWORD`.
 
-## 라이선스
+## License
 
-이 프로젝트는 [GNU General Public License v3.0](./LICENSE)을 따릅니다.
+This project is licensed under the [GNU General Public License v3.0](./LICENSE).
