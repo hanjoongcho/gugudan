@@ -35,8 +35,10 @@
     </plurals>
 
     <!-- 답 입력 방식 -->
-    <string name="input_mode_multiple_choice">4지선다</string>
-    <string name="input_mode_keypad">직접 입력</string>
+    <string name="input_mode_multiple_choice">2×2</string>
+    <string name="input_mode_grid_3x3">3×3</string>
+    <string name="input_mode_grid_4x4">4×4</string>
+    <string name="input_mode_keypad">키패드</string>
 
     <!-- 구구단 표 -->
     <string name="table_title">구구단 표</string>

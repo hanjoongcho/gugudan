@@ -36,8 +36,10 @@
     </plurals>
 
     <!-- Answer input modes -->
-    <string name="input_mode_multiple_choice">4 choices</string>
-    <string name="input_mode_keypad">Number pad</string>
+    <string name="input_mode_multiple_choice">2×2</string>
+    <string name="input_mode_grid_3x3">3×3</string>
+    <string name="input_mode_grid_4x4">4×4</string>
+    <string name="input_mode_keypad">Keypad</string>
 
     <!-- Times table -->
     <string name="table_title">Times table</string>

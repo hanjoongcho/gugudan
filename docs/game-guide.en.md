@@ -22,10 +22,13 @@ Pick the mode for the next game with the `Answer input` split button on the home
 
 | Mode | Screen | Input | Notes |
 | --- | --- | --- | --- |
-| Four choices | A 2×2 grid of four buttons | Tap one choice | Four different choices including the correct answer. Distractors come from easily confused values such as the answer ±1, ±2, ±10 and the product of a neighboring table. |
-| Number pad | Digits 0–9 plus delete (⌫) and OK | Type digits, then `OK` | Up to three digits (enough for `19 × 19 = 361`). The digits entered are graded as they are. |
+| `2×2` | A 2×2 grid of four buttons | Tap one choice | Four different choices including the correct answer. Distractors come from easily confused values such as the answer ±1, ±2, ±10 and the product of a neighboring table. |
+| `3×3` | A 3×3 grid of nine buttons | Tap one choice | One correct answer and eight unique wrong answers, freshly shuffled for every question. |
+| `4×4` | A 4×4 grid of sixteen buttons | Tap one choice | One correct answer and fifteen unique wrong answers, freshly shuffled for every question. All sixteen cells change to new numbers after each correct answer. |
+| `Keypad` | Digits 0–9 plus delete (⌫) and OK | Type digits, then `OK` | Up to three digits (enough for `19 × 19 = 361`). The digits entered are graded as they are. |
 
-- Four choices build four different choices the same way in the 10–19 range, even though the answer can reach `361`.
+- In the 10–19 range, `2×2`, `3×3`, and `4×4` build their choices the same way even though the answer can reach `361`. No two choices are the same number, and exactly one of them is the correct answer.
+- When the usual candidates run short for a larger grid, the remaining wrong answers are filled with nearby positive integers so no duplicates appear.
 - On the number pad a leading `0` cannot be entered, and no more than three digits are accepted.
 - While the grading feedback is on screen, neither choices nor keypad accept input (to prevent double submission).
 
@@ -108,7 +111,7 @@ In the extended range the multiplier runs to ×19. Below is the largest table, 1
 | Play | Score, combo, progress (or time left), elapsed time, the question, choices or keypad, correct/wrong feedback banner, sound and vibration toggles at the top |
 | Result | Score, correct count, accuracy, max combo card; an encouraging message by accuracy (100% · 80% or more · otherwise); review list; table mastery card; Hall of Fame entry card; fastest-time card |
 | Wrong answers | The review list, per-entry `Mark as reviewed`, `Clear all`, `Start wrong-answer practice` |
-| Hall of Fame | `60s Time Attack`/`Fastest 10` board tabs, `2~9`/`10~19` and `4 choices`/`number pad` filters, the top 10 list, clearing records |
+| Hall of Fame | `60s Time Attack`/`Fastest 10` board tabs, `2~9`/`10~19` and `2×2`/`3×3`/`4×4`/`Keypad` filters, the top 10 list, clearing records |
 
 ## 7. Wrong-answer notebook and focused practice
 

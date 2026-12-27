@@ -3,6 +3,7 @@ package me.blog.korn123.gugudan
 import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.model.EXTENDED_MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.EXTENDED_TABLE_RANGE
+import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MAX_TABLE_ANSWER
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -100,5 +101,83 @@ class GugudanEngineTest {
         assertEquals(12, GugudanEngine.calculatePoints(2))
         assertEquals(20, GugudanEngine.calculatePoints(6))
         assertEquals(20, GugudanEngine.calculatePoints(10))
+    }
+
+    @Test
+    fun generateQuestion_gridModesProduceExactChoiceCountWithOneAnswerAndNoDuplicates() {
+        val random = Random(77)
+        val cases =
+            listOf(
+                InputMode.MULTIPLE_CHOICE to 4,
+                InputMode.GRID_3X3 to 9,
+                InputMode.GRID_4X4 to 16,
+            )
+        cases.forEach { (mode, expectedCount) ->
+            repeat(50) {
+                val question =
+                    GugudanEngine.generateQuestion(
+                        tables = setOf(3, 7),
+                        choiceCount = mode.questionChoiceCount,
+                        random = random,
+                    )
+                assertEquals("$mode 보기 수", expectedCount, question.choices.size)
+                assertEquals("$mode 보기 중복: ${question.choices}", expectedCount, question.choices.toSet().size)
+                assertEquals("$mode 정답은 보기에 1개: ${question.choices}", 1, question.choices.count { it == question.answer })
+                assertTrue("$mode 보기는 양의 정수: ${question.choices}", question.choices.all { it >= 1 })
+            }
+        }
+    }
+
+    @Test
+    fun generateQuestion_extendedTablesFillSixteenUniqueChoicesUpTo361() {
+        val random = Random(2025)
+        repeat(200) {
+            val question =
+                GugudanEngine.generateQuestion(
+                    tables = EXTENDED_TABLE_RANGE.toSet(),
+                    multipliers = EXTENDED_MULTIPLIER_RANGE,
+                    choiceCount = InputMode.GRID_4X4.questionChoiceCount,
+                    random = random,
+                )
+            assertEquals(16, question.choices.size)
+            assertEquals("보기 중복: ${question.choices}", 16, question.choices.toSet().size)
+            assertEquals(1, question.choices.count { it == question.answer })
+            assertTrue(question.choices.all { it in 2..MAX_TABLE_ANSWER })
+        }
+    }
+
+    @Test
+    fun generateQuestion_singleTableFourByFourStillProducesSixteenUniqueChoices() {
+        val random = Random(99)
+        repeat(50) {
+            val question =
+                GugudanEngine.generateQuestion(
+                    tables = setOf(2),
+                    choiceCount = InputMode.GRID_4X4.questionChoiceCount,
+                    random = random,
+                )
+            assertEquals(16, question.choices.size)
+            assertEquals("보기 중복: ${question.choices}", 16, question.choices.toSet().size)
+            assertEquals(1, question.choices.count { it == question.answer })
+            assertTrue(question.choices.all { it >= 1 })
+        }
+    }
+
+    @Test
+    fun generateChoices_fallsBackToNearbyPositiveIntegersWhenBoundsAreNarrow() {
+        val choices =
+            GugudanEngine.generateChoices(
+                left = 2,
+                right = 1,
+                answer = 2,
+                answerBounds = 2..4,
+                choiceCount = 9,
+                random = Random(6),
+            )
+
+        assertEquals(9, choices.size)
+        assertEquals(9, choices.toSet().size)
+        assertEquals(1, choices.count { it == 2 })
+        assertTrue(choices.all { it >= 1 })
     }
 }

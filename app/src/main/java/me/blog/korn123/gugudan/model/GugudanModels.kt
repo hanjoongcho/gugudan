@@ -21,6 +21,9 @@ val MAX_TABLE_ANSWER: Int = EXTENDED_TABLE_RANGE.last * EXTENDED_MULTIPLIER_RANG
 /** 직접 입력 키패드로 입력할 수 있는 최대 자릿수(`361` 대응). */
 const val KEYPAD_MAX_DIGITS: Int = 3
 
+/** 보기 그리드 방식이 아닐 때(키패드) 문제에 만들어 두는 기본 보기 수입니다. */
+const val DEFAULT_CHOICE_COUNT: Int = 4
+
 /** 10문제 모드(단별 연습·랜덤 퀴즈)의 문제 수입니다. 최단시간 기록도 이 문제 수를 모두 맞혀야 인정됩니다. */
 const val QUIZ_QUESTION_COUNT: Int = 10
 
@@ -30,9 +33,36 @@ enum class GameMode {
     TIME_ATTACK,
 }
 
-enum class InputMode {
-    MULTIPLE_CHOICE,
-    KEYPAD,
+enum class InputMode(
+    /** 문제마다 보여 주는 보기 수입니다. 키패드는 보기 없이 직접 입력하므로 0입니다. */
+    val choiceCount: Int,
+    /** 보기 그리드의 열 수입니다. 키패드는 0입니다. */
+    val columns: Int,
+) {
+    /** 2×2 그리드(4지선다). Room에 저장된 기존 이름 `MULTIPLE_CHOICE`를 그대로 유지합니다. */
+    MULTIPLE_CHOICE(choiceCount = 4, columns = 2),
+
+    /** 3×3 그리드(9칸: 정답 1개 + 중복 없는 오답 8개). */
+    GRID_3X3(choiceCount = 9, columns = 3),
+
+    /** 4×4 그리드(16칸: 정답 1개 + 중복 없는 오답 15개). */
+    GRID_4X4(choiceCount = 16, columns = 4),
+
+    /** 직접 입력 숫자 키패드. */
+    KEYPAD(choiceCount = 0, columns = 0),
+    ;
+
+    /** 보기 그리드로 답을 고르는 방식인지 여부입니다. */
+    val isChoiceGrid: Boolean get() = choiceCount > 0
+
+    /** 보기 그리드의 행 수입니다(키패드는 0). */
+    val rows: Int get() = if (columns > 0) choiceCount / columns else 0
+
+    /**
+     * 문제를 만들 때 채워 둘 보기 수입니다.
+     * 키패드는 보기를 보여 주지 않지만, 오답 복습 기록 등에 남길 기본 보기 4개를 만들어 둡니다.
+     */
+    val questionChoiceCount: Int get() = if (isChoiceGrid) choiceCount else DEFAULT_CHOICE_COUNT
 }
 
 /**
@@ -186,7 +216,7 @@ fun GugudanUiState.completedPracticeDan(): Int? {
 
 /**
  * 선택한 단만 연습하도록 설정을 바꾸고 바로 첫 문제를 내는 상태로 만듭니다.
- * 답 입력 방식(4지선다/직접 입력)은 학습표에서 고른 그대로 유지합니다.
+ * 답 입력 방식(2×2·3×3·4×4·키패드)은 학습표에서 고른 그대로 유지합니다.
  */
 fun GugudanUiState.startPracticeForDan(
     dan: Int,
@@ -224,7 +254,7 @@ fun GugudanUiState.startPracticeForDan(
 
 /**
  * 활성 오답으로 만든 문제 목록으로 오답 집중 연습을 시작합니다.
- * 답 입력 방식(4지선다/직접 입력)은 홈에서 고른 그대로 유지합니다.
+ * 답 입력 방식(2×2·3×3·4×4·키패드)은 홈에서 고른 그대로 유지합니다.
  */
 fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState {
     val firstQuestion = questions.firstOrNull() ?: return this

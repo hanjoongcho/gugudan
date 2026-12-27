@@ -440,6 +440,7 @@ class GugudanViewModel @JvmOverloads constructor(
             GugudanEngine.generateQuestion(
                 tables = setOf(target),
                 multipliers = scope.multipliers,
+                choiceCount = _uiState.value.inputMode.questionChoiceCount,
             )
         _uiState.update { state ->
             state.startPracticeForDan(
@@ -469,6 +470,7 @@ class GugudanViewModel @JvmOverloads constructor(
             GugudanEngine.generateQuestion(
                 tables = activeTables,
                 multipliers = current.tableScope.multipliers,
+                choiceCount = current.inputMode.questionChoiceCount,
             )
         _uiState.update {
             it.copy(
@@ -523,6 +525,7 @@ class GugudanViewModel @JvmOverloads constructor(
         elapsedJob?.cancel()
         elapsedJob = null
         speedStopwatch.reset()
+        val inputMode = _uiState.value.inputMode
         viewModelScope.launch {
             val activeWrongAnswers = wrongAnswerRepository.getActiveWrongAnswers()
             if (activeWrongAnswers.isEmpty()) {
@@ -537,7 +540,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 }
                 return@launch
             }
-            val questions = buildReviewQuestions(activeWrongAnswers)
+            val questions = buildReviewQuestions(activeWrongAnswers, choiceCount = inputMode.questionChoiceCount)
             _uiState.update { state -> state.startReviewSession(questions) }
         }
     }
@@ -728,6 +731,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 tables = activeTables,
                 multipliers = state.tableScope.multipliers,
                 previous = state.currentQuestion,
+                choiceCount = state.inputMode.questionChoiceCount,
             )
 
         _uiState.update {

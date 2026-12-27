@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -906,13 +907,7 @@ private fun InputModeSelector(
                 shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
             ) {
                 Text(
-                    text =
-                        stringResource(
-                            when (mode) {
-                                InputMode.MULTIPLE_CHOICE -> R.string.input_mode_multiple_choice
-                                InputMode.KEYPAD -> R.string.input_mode_keypad
-                            },
-                        ),
+                    text = stringResource(mode.labelRes()),
                     maxLines = 1,
                     softWrap = false,
                     overflow = TextOverflow.Ellipsis,
@@ -921,6 +916,15 @@ private fun InputModeSelector(
         }
     }
 }
+
+/** 답 입력 방식 버튼·요약의 라벨입니다. */
+private fun InputMode.labelRes(): Int =
+    when (this) {
+        InputMode.MULTIPLE_CHOICE -> R.string.input_mode_multiple_choice
+        InputMode.GRID_3X3 -> R.string.input_mode_grid_3x3
+        InputMode.GRID_4X4 -> R.string.input_mode_grid_4x4
+        InputMode.KEYPAD -> R.string.input_mode_keypad
+    }
 
 @Composable
 private fun HallOfFameScreen(
@@ -1634,14 +1638,7 @@ private fun TableScreen(
         remember(state.tableDan, state.tableScope) {
             GugudanEngine.multiplicationRows(state.tableDan, state.tableScope.multipliers)
         }
-    val inputModeLabel =
-        stringResource(
-            if (state.inputMode == InputMode.MULTIPLE_CHOICE) {
-                R.string.input_mode_multiple_choice
-            } else {
-                R.string.input_mode_keypad
-            },
-        )
+    val inputModeLabel = stringResource(state.inputMode.labelRes())
 
     Column(
         modifier =
@@ -2300,6 +2297,8 @@ private fun PlayScreen(
     onExitToHome: () -> Unit,
 ) {
     val question = state.currentQuestion ?: return
+    val inputMode = state.inputMode
+    val choiceRows = if (inputMode.isChoiceGrid) inputMode.rows else 0
 
     Column(
         modifier =
@@ -2399,7 +2398,15 @@ private fun PlayScreen(
                 modifier =
                     Modifier
                         .fillMaxWidth()
-                        .padding(vertical = 36.dp, horizontal = 24.dp),
+                        .padding(
+                            vertical =
+                                when {
+                                    choiceRows >= 4 -> 20.dp
+                                    choiceRows == 3 -> 28.dp
+                                    else -> 36.dp
+                                },
+                            horizontal = 24.dp,
+                        ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
@@ -2415,9 +2422,10 @@ private fun PlayScreen(
             }
         }
 
-        if (state.inputMode == InputMode.MULTIPLE_CHOICE) {
-            MultipleChoiceGrid(
+        if (inputMode.isChoiceGrid) {
+            ChoiceGrid(
                 choices = question.choices,
+                columns = inputMode.columns,
                 feedback = state.feedback,
                 onSelect = onSubmitAnswer,
             )
@@ -2501,16 +2509,40 @@ private fun FeedbackBanner(feedback: FeedbackState?) {
 }
 
 @Composable
-private fun MultipleChoiceGrid(
+private fun ChoiceGrid(
     choices: List<Int>,
+    columns: Int,
     feedback: FeedbackState?,
     onSelect: (Int) -> Unit,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        choices.chunked(2).forEach { rowChoices ->
+    val safeColumns = columns.coerceAtLeast(1)
+    val rowCount = (choices.size + safeColumns - 1) / safeColumns
+    val itemHeight =
+        when {
+            rowCount >= 4 -> 52.dp
+            rowCount == 3 -> 64.dp
+            else -> 84.dp
+        }
+    val spacing =
+        when {
+            rowCount >= 4 -> 8.dp
+            rowCount == 3 -> 10.dp
+            else -> 12.dp
+        }
+    val longestChoice = choices.maxOrNull() ?: 0
+    val choiceFontSize =
+        when {
+            rowCount >= 4 -> if (longestChoice >= 100) 18.sp else 20.sp
+            rowCount == 3 -> 24.sp
+            else -> 30.sp
+        }
+    val buttonShape = if (rowCount >= 4) RoundedCornerShape(14.dp) else RoundedCornerShape(20.dp)
+
+    Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+        choices.chunked(safeColumns).forEach { rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(spacing),
             ) {
                 rowChoices.forEach { choice ->
                     val targetColor =
@@ -2532,7 +2564,7 @@ private fun MultipleChoiceGrid(
                     OutlinedButton(
                         onClick = { onSelect(choice) },
                         enabled = feedback == null,
-                        shape = RoundedCornerShape(20.dp),
+                        shape = buttonShape,
                         border = BorderStroke(2.dp, borderColor),
                         colors =
                             ButtonDefaults.outlinedButtonColors(
@@ -2540,17 +2572,24 @@ private fun MultipleChoiceGrid(
                                 disabledContainerColor = containerColor,
                                 disabledContentColor = MaterialTheme.colorScheme.onSurface,
                             ),
+                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
                         modifier =
                             Modifier
                                 .weight(1f)
-                                .height(84.dp),
+                                .height(itemHeight),
                     ) {
                         Text(
                             text = choice.toString(),
-                            fontSize = 30.sp,
+                            fontSize = choiceFontSize,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 1,
                         )
+                    }
+                }
+                if (rowChoices.size < safeColumns) {
+                    repeat(safeColumns - rowChoices.size) {
+                        Spacer(modifier = Modifier.weight(1f))
                     }
                 }
             }

@@ -60,6 +60,7 @@ gugudan/
 │           ├── HallOfFameRoomTest.kt         # Hall of Fame persistence under Robolectric
 │           ├── HallOfFameRulesTest.kt        # ordering, top 10 cut-off and nickname rules
 │           ├── HallOfFameSessionTest.kt      # registration eligibility and accuracy
+│           ├── InputModeTest.kt             # answer-input modes (2×2·3×3·4×4·Keypad) choice counts and stored-name compatibility
 │           ├── MultiplicationTableTest.kt    # times-table data
 │           ├── SpeedRankingRepositoryTest.kt # registration, top 10 retention, combination split
 │           ├── SpeedRankingRoomTest.kt       # fastest-time persistence under Robolectric
@@ -94,7 +95,7 @@ gugudan/
 └── gradlew / gradlew.bat
 ```
 
-- Tests live only in `app/src/test` (JVM): 25 test classes across 24 files and 4 in-memory fake DAOs.
+- Tests live only in `app/src/test` (JVM): 26 test classes across 25 files and 4 in-memory fake DAOs.
 - The schema JSON is exported to `app/schemas` by KSP's `room.schemaLocation`; every DB change commits the new `N+1.json` along with it.
 
 ## 4. Package structure
@@ -105,8 +106,8 @@ app/src/main/java/me/blog/korn123/gugudan/
 ├── MainActivity.kt                # Compose entry point, ViewModel wiring
 ├── model/                         # pure Kotlin models, constants, screen state
 │   ├── GugudanModels.kt           # TABLE_RANGE(2..9)·EXTENDED_TABLE_RANGE(10..19), MULTIPLIER_RANGE,
-│   │                              #   MAX_TABLE_ANSWER(361), KEYPAD_MAX_DIGITS(3), QUIZ_QUESTION_COUNT(10),
-│   │                              #   GameMode·InputMode·TableScope, Question·AnswerRecord·MultiplicationRow,
+│   │                              #   MAX_TABLE_ANSWER(361), KEYPAD_MAX_DIGITS(3), QUIZ_QUESTION_COUNT(10), DEFAULT_CHOICE_COUNT(4),
+│   │                              #   GameMode·InputMode (2×2·3×3·4×4·Keypad)·TableScope, Question·AnswerRecord·MultiplicationRow,
 │   │                              #   Screen (sealed interface), FeedbackState, GugudanUiState, state extensions
 │   ├── TableMastery.kt            # per-table best stars and accuracy model
 │   ├── HallOfFame.kt              # time-attack record, board combination, submission, board type
@@ -259,7 +260,7 @@ class GugudanViewModel @JvmOverloads constructor(
 | `max_combo` | INTEGER | Max combo |
 | `achieved_at` | INTEGER | Achievement time |
 | `table_scope` | TEXT | Practice range (`BASIC` / `EXTENDED`) |
-| `input_mode` | TEXT | Answer input (`MULTIPLE_CHOICE` / `KEYPAD`) |
+| `input_mode` | TEXT | Answer input (`MULTIPLE_CHOICE` (2×2) / `GRID_3X3` / `GRID_4X4` / `KEYPAD`) |
 
 - Only the top 10 are kept per `(table_scope, input_mode)` combination (`insertAndTrim`).
 - Ordering: `score DESC, accuracy DESC, max_combo DESC, achieved_at ASC, id ASC`.
@@ -308,17 +309,17 @@ The file is a single `gugudan_prefs`, and key strings live only in `companion ob
 
 ## 11. Strings and localisation
 
-- On-screen text comes in two matching sets, `res/values/strings.xml` (Korean) and `res/values-en/strings.xml` (English), with the same number of `<string>`·`<plurals>` entries and the same format arguments (121 `<string>` entries each as of 2026-12-23).
+- On-screen text comes in two matching sets, `res/values/strings.xml` (Korean) and `res/values-en/strings.xml` (English), with the same number of `<string>`·`<plurals>` entries and the same format arguments (123 `<string>` entries each as of 2026-12-27).
 - All on-screen text lives in resources; `ui/` hardcodes no strings. Counts use `pluralStringResource()`, and dates use a device-locale formatter.
 - `model`·`domain`·the ViewModel carry no on-screen text; they only pass the condition that chooses wording.
 
 ## 12. Test strategy
 
-All tests live in `app/src/test` (JVM); there is no `app/src/androidTest` source set and no Compose UI test. As of `origin/main` (commit `8ce82fe`) on 2026-12-23 there are **25 test classes across 24 files plus 4 in-memory fake DAOs, with 137 `@Test` methods**.
+All tests live in `app/src/test` (JVM); there is no `app/src/androidTest` source set and no Compose UI test. As of 2026-12-27 there are **26 test classes across 25 files plus 4 in-memory fake DAOs, with 147 `@Test` methods**.
 
 | Target | Approach | Representative files |
 | --- | --- | --- |
-| `model`·`domain` | Plain JUnit, runs in seconds without Android | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `TableMasteryRulesTest`, `HallOfFameRulesTest`, `SpeedRankingRulesTest`, `SpeedStopwatchTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
+| `model`·`domain` | Plain JUnit, runs in seconds without Android | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `InputModeTest`, `TableMasteryRulesTest`, `HallOfFameRulesTest`, `SpeedRankingRulesTest`, `SpeedStopwatchTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
 | `data` (DAO transactions and repository mapping) | In-memory fake DAOs, rules checked without SQL | `WrongAnswerDaoTest`, `HallOfFameRepositoryTest`, `SpeedRankingRepositoryTest`, `TableMasteryRepositoryTest` |
 | `data/local` (real SQL and persistence) | Robolectric with in-memory Room | `WrongAnswerRoomTest`, `TableMasteryRoomTest`, `HallOfFameRoomTest`, `SpeedRankingRoomTest`, `GugudanDatabaseMigrationTest` |
 | `data/feedback` and settings persistence | Robolectric with real `SharedPreferences` | `FeedbackSettingsRepositoryTest`, `HallOfFameNicknameRepositoryTest` |
