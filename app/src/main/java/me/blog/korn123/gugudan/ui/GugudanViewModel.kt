@@ -53,6 +53,7 @@ import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.SpeedRankingBoard
 import me.blog.korn123.gugudan.model.SpeedRankingEntry
+import me.blog.korn123.gugudan.model.TIME_ATTACK_COUNTDOWN_STEP_MILLIS
 import me.blog.korn123.gugudan.model.TIME_ATTACK_UPCOMING_COUNT
 import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.TimeAttackBoard
@@ -60,12 +61,14 @@ import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.model.appendKeypadDigit
 import me.blog.korn123.gugudan.model.completedPracticeDan
 import me.blog.korn123.gugudan.model.keypadAnswerValue
+import me.blog.korn123.gugudan.model.nextTimeAttackCountdown
 import me.blog.korn123.gugudan.model.removeKeypadDigit
 import me.blog.korn123.gugudan.model.shiftTimeAttackQuestion
 import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
 import me.blog.korn123.gugudan.model.withTableScope
 import me.blog.korn123.gugudan.model.withTimeAttackBoard
+import me.blog.korn123.gugudan.model.withTimeAttackCountdownStart
 import me.blog.korn123.gugudan.model.withTimeAttackQueue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -154,6 +157,7 @@ class GugudanViewModel @JvmOverloads constructor(
     private var timerJob: Job? = null
     private var advanceJob: Job? = null
     private var elapsedJob: Job? = null
+    private var countdownJob: Job? = null
 
     fun selectGameMode(mode: GameMode) {
         _uiState.update { state ->
@@ -221,6 +225,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun openTable() {
+        countdownJob?.cancel()
         elapsedJob?.cancel()
         speedStopwatch.reset()
         _uiState.update { state ->
@@ -232,6 +237,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun openWrongAnswers() {
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()
@@ -256,6 +262,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     private fun openHallOfFameBoard(type: HallOfFameBoardType) {
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()
@@ -437,6 +444,7 @@ class GugudanViewModel @JvmOverloads constructor(
 
     /** 학습표에서 고른 단만 대상으로, 현재 답 입력 방식을 유지한 채 단별 연습을 바로 시작합니다. */
     fun startPracticeForDan(dan: Int) {
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
 
@@ -460,6 +468,7 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun startGame() {
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()
@@ -507,6 +516,7 @@ class GugudanViewModel @JvmOverloads constructor(
                     questionIndex = 0,
                     totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
                     remainingSeconds = GugudanEngine.TIME_ATTACK_SECONDS,
+                    countdownValue = null,
                     score = 0,
                     combo = 0,
                     maxCombo = 0,
@@ -523,15 +533,40 @@ class GugudanViewModel @JvmOverloads constructor(
                     isRegisteringSpeedRanking = false,
                     elapsedMillis = 0L,
                 )
-            if (board != null) reset.withTimeAttackBoard(board) else reset.withTimeAttackQueue(questions)
+            val prepared = if (board != null) reset.withTimeAttackBoard(board) else reset.withTimeAttackQueue(questions)
+            // 60초 타임어택 본 게임은 문제·보드를 미리 준비해 둔 채 3 → 2 → 1 카운트다운 뒤에 60초 타이머를 시작합니다.
+            if (current.gameMode == GameMode.TIME_ATTACK) {
+                prepared.withTimeAttackCountdownStart()
+            } else {
+                prepared
+            }
         }
 
         if (current.gameMode == GameMode.TIME_ATTACK) {
             speedStopwatch.reset()
-            startTimer()
+            startCountdownThenTimer()
         } else {
             startSpeedStopwatch()
         }
+    }
+
+    /**
+     * 60초 타임어택 시작 전 3 → 2 → 1 카운트다운을 진행하고, 카운트다운이 끝난 뒤에만 60초 타이머를 시작합니다.
+     * 카운트다운 중에는 답 입력이 무시되고, 뒤로가기·홈 이탈·재시작 시 이 job을 취소해 타이머가 시작되지 않게 합니다.
+     */
+    private fun startCountdownThenTimer() {
+        countdownJob?.cancel()
+        countdownJob =
+            viewModelScope.launch {
+                while (_uiState.value.countdownValue != null) {
+                    delay(TIME_ATTACK_COUNTDOWN_STEP_MILLIS)
+                    _uiState.update { state -> state.nextTimeAttackCountdown() }
+                }
+                val state = _uiState.value
+                if (state.screen == Screen.Play && state.isTimeAttackRun && !state.isCountingDown) {
+                    startTimer()
+                }
+            }
     }
 
     /** 60초 타임어택 보기 그리드 판이면 열린 보드와 첫 문제 큐를, 아니면 `null`을 돌려줍니다. */
@@ -561,6 +596,7 @@ class GugudanViewModel @JvmOverloads constructor(
      * 복습 대상이 없으면 오답 노트로 돌아갑니다.
      */
     fun startReviewPractice() {
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
         // 오답 집중 연습은 10문제 최단시간 측정 대상이 아니므로 이전 스톱워치를 버립니다.
@@ -606,6 +642,8 @@ class GugudanViewModel @JvmOverloads constructor(
 
     fun submitAnswer(selected: Int) {
         val state = _uiState.value
+        // 60초 타임어택 시작 전 카운트다운 중에는 보기 클릭·직접 입력 제출을 모두 무시합니다.
+        if (state.isCountingDown) return
         val question = state.currentQuestion ?: return
         if (state.feedback != null) return
 
@@ -666,21 +704,24 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     fun appendDigit(digit: Int) {
-        if (_uiState.value.feedback != null) return
+        if (_uiState.value.feedback != null || _uiState.value.isCountingDown) return
         _uiState.update { it.appendKeypadDigit(digit) }
     }
 
     fun backspaceDigit() {
-        if (_uiState.value.feedback != null) return
+        if (_uiState.value.feedback != null || _uiState.value.isCountingDown) return
         _uiState.update { it.removeKeypadDigit() }
     }
 
     fun submitKeypad() {
+        if (_uiState.value.isCountingDown) return
         val value = _uiState.value.keypadAnswerValue() ?: return
         submitAnswer(value)
     }
 
     fun exitToHome() {
+        countdownJob?.cancel()
+        countdownJob = null
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()
@@ -694,6 +735,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 highlightedMultiplier = null,
                 upcomingQuestions = emptyList(),
                 boardChoices = emptyList(),
+                countdownValue = null,
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -703,6 +745,8 @@ class GugudanViewModel @JvmOverloads constructor(
 
     /** 오답 연습을 중간에 그만두고 오답 노트로 돌아갑니다. */
     fun exitReviewToNotebook() {
+        countdownJob?.cancel()
+        countdownJob = null
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()
@@ -715,6 +759,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 keypadInput = "",
                 upcomingQuestions = emptyList(),
                 boardChoices = emptyList(),
+                countdownValue = null,
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -723,6 +768,8 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     private fun startTimer() {
+        // 카운트다운이 끝나기 전에는 60초 타이머를 시작하지 않습니다.
+        if (_uiState.value.isCountingDown) return
         timerJob =
             viewModelScope.launch {
                 while (_uiState.value.remainingSeconds > 0 && _uiState.value.screen == Screen.Play) {
@@ -837,6 +884,8 @@ class GugudanViewModel @JvmOverloads constructor(
     }
 
     private fun finishGame() {
+        countdownJob?.cancel()
+        countdownJob = null
         timerJob?.cancel()
         advanceJob?.cancel()
         stopSpeedStopwatch()
@@ -864,6 +913,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 keypadInput = "",
                 upcomingQuestions = emptyList(),
                 boardChoices = emptyList(),
+                countdownValue = null,
                 bestTimeAttackScore = newBest,
                 isNewBestScore = isNewBestScore,
                 lastMasteryResult = null,
@@ -897,6 +947,7 @@ class GugudanViewModel @JvmOverloads constructor(
 
     override fun onCleared() {
         super.onCleared()
+        countdownJob?.cancel()
         timerJob?.cancel()
         advanceJob?.cancel()
         elapsedJob?.cancel()

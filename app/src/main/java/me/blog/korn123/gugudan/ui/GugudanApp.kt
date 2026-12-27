@@ -2,8 +2,13 @@ package me.blog.korn123.gugudan.ui
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,6 +20,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -62,6 +68,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -73,20 +80,26 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import me.blog.korn123.gugudan.R
 import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.domain.SpeedRankingRules
@@ -103,6 +116,7 @@ import me.blog.korn123.gugudan.model.MultiplicationRow
 import me.blog.korn123.gugudan.model.Question
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.SpeedRankingEntry
+import me.blog.korn123.gugudan.model.TIME_ATTACK_COUNTDOWN_STEP_MILLIS
 import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.TableMasteryUpdate
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
@@ -112,6 +126,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import kotlin.math.roundToInt
 
 @Composable
 fun GugudanApp(
@@ -2414,14 +2429,24 @@ private fun PlayScreen(
     val question = state.currentQuestion ?: return
     val inputMode = state.inputMode
     val choiceRows = if (inputMode.isChoiceGrid) inputMode.rows else 0
+    // 카운트다운 배지를 문제 카드와 보기(또는 키패드) 사이 빈 공간 가운데에 띄우기 위한 화면 좌표입니다.
+    var pageTopPx by remember { mutableStateOf(0f) }
+    var cardBottomPx by remember { mutableStateOf(0f) }
+    var choicesTopPx by remember { mutableStateOf(0f) }
 
-    Column(
+    Box(
         modifier =
             Modifier
                 .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.SpaceBetween,
+                .onGloballyPositioned { coordinates -> pageTopPx = coordinates.boundsInRoot().top },
     ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 20.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
+        ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2512,21 +2537,31 @@ private fun PlayScreen(
             }
         }
 
+        val cardModifier =
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates -> cardBottomPx = coordinates.boundsInRoot().bottom }
         if (state.isTimeAttackRun) {
             TimeAttackQuestionCardStack(
                 question = question,
                 upcoming = state.upcomingQuestions,
                 feedback = state.feedback,
                 choiceRows = choiceRows,
+                modifier = cardModifier,
             )
         } else {
             QuestionCard(
                 question = question,
                 feedback = state.feedback,
                 verticalPadding = questionCardVerticalPadding(choiceRows),
+                modifier = cardModifier,
             )
         }
 
+        val choicesModifier =
+            Modifier
+                .fillMaxWidth()
+                .onGloballyPositioned { coordinates -> choicesTopPx = coordinates.boundsInRoot().top }
         if (inputMode.isChoiceGrid) {
             // 60초 타임어택 보기 그리드 모드는 유지되는 열린 보드를 그대로 보여 주고(교체된 1칸만 숫자가 바뀜),
             // 다른 모드는 기존처럼 문제마다 새로 섞은 보기를 보여 줍니다.
@@ -2535,6 +2570,7 @@ private fun PlayScreen(
                 columns = inputMode.columns,
                 feedback = state.feedback,
                 onSelect = onSubmitAnswer,
+                modifier = choicesModifier,
             )
         } else {
             KeypadPanel(
@@ -2543,8 +2579,91 @@ private fun PlayScreen(
                 onDigit = onAppendDigit,
                 onBackspace = onBackspaceDigit,
                 onSubmit = onSubmitKeypad,
+                modifier = choicesModifier,
             )
         }
+        }
+
+        // 60초 타임어택 시작 전 3 → 2 → 1 카운트다운은 문제 카드와 보기를 가리지 않도록
+        // 두 영역 사이 빈 공간 가운데에 작은 배지로만 띄웁니다.
+        val countdown = state.countdownValue
+        if (countdown != null && cardBottomPx > 0f && choicesTopPx > 0f) {
+            val gapCenterY = ((cardBottomPx + choicesTopPx) / 2f - pageTopPx).coerceAtLeast(0f)
+            TimeAttackCountdownBadge(
+                count = countdown,
+                modifier =
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .offset {
+                            IntOffset(
+                                x = 0,
+                                y = (gapCenterY - CountdownBadgeSize.toPx() / 2f).roundToInt(),
+                            )
+                        },
+            )
+        }
+    }
+}
+
+/** 60초 타임어택 시작 전 카운트다운 배지의 지름입니다. */
+private val CountdownBadgeSize = 52.dp
+
+/**
+ * 60초 타임어택 시작 전 3 → 2 → 1 카운트다운 배지입니다.
+ * 문제 카드와 보기(또는 키패드) 사이 빈 공간 가운데에 작은 반투명 원으로 떠서
+ * 문제·보기 판독을 가리지 않고, 포인터 처리가 없어 터치 입력도 가로채지 않습니다.
+ */
+@Composable
+private fun TimeAttackCountdownBadge(
+    count: Int,
+    modifier: Modifier = Modifier,
+) {
+    val badgeScale = remember { Animatable(0.7f) }
+    val badgeAlpha = remember { Animatable(0f) }
+    val countdownLabel = stringResource(R.string.play_time_attack_countdown)
+    LaunchedEffect(count) {
+        badgeScale.snapTo(0.7f)
+        badgeAlpha.snapTo(0f)
+        coroutineScope {
+            launch { badgeScale.animateTo(1f, tween(durationMillis = 220, easing = FastOutSlowInEasing)) }
+            launch {
+                val stepMillis = TIME_ATTACK_COUNTDOWN_STEP_MILLIS.toInt()
+                badgeAlpha.animateTo(
+                    targetValue = 0f,
+                    animationSpec =
+                        keyframes {
+                            durationMillis = stepMillis
+                            0f at 0
+                            1f at 140
+                            1f at (stepMillis - 160)
+                            0f at stepMillis
+                        },
+                )
+            }
+        }
+    }
+    Box(
+        modifier =
+            modifier
+                .size(CountdownBadgeSize)
+                .graphicsLayer {
+                    scaleX = badgeScale.value
+                    scaleY = badgeScale.value
+                    alpha = badgeAlpha.value
+                }
+                .background(
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.9f),
+                    shape = CircleShape,
+                ),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = count.toString(),
+            color = MaterialTheme.colorScheme.onPrimary,
+            fontSize = 26.sp,
+            fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.semantics { contentDescription = "$countdownLabel $count" },
+        )
     }
 }
 
@@ -2903,6 +3022,7 @@ private fun ChoiceGrid(
     columns: Int,
     feedback: FeedbackState?,
     onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
 ) {
     val safeColumns = columns.coerceAtLeast(1)
     val rowCount = (choices.size + safeColumns - 1) / safeColumns
@@ -2927,7 +3047,7 @@ private fun ChoiceGrid(
         }
     val buttonShape = if (rowCount >= 4) RoundedCornerShape(14.dp) else RoundedCornerShape(20.dp)
 
-    Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(spacing)) {
         choices.chunked(safeColumns).forEachIndexed { rowIndex, rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2995,8 +3115,9 @@ private fun KeypadPanel(
     onDigit: (Int) -> Unit,
     onBackspace: () -> Unit,
     onSubmit: () -> Unit,
+    modifier: Modifier = Modifier,
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Surface(
             shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceVariant,
