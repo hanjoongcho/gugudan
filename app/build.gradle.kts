@@ -8,8 +8,8 @@ plugins {
 
 // Release version. Defaults match the current app version and can be overridden from the
 // command line or CI, e.g. ./gradlew assembleRelease -PversionCode=5 -PversionName=0.3.1
-val appVersionCode = findProperty("versionCode")?.toString()?.toIntOrNull() ?: 15
-val appVersionName = findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "v0.14.0"
+val appVersionCode = findProperty("versionCode")?.toString()?.toIntOrNull() ?: 16
+val appVersionName = findProperty("versionName")?.toString()?.takeIf { it.isNotBlank() } ?: "v0.15.0"
 
 // Release signing is enabled only when every keystore environment variable is present, so a
 // local build without a keystore keeps working (it just produces an unsigned release APK).
