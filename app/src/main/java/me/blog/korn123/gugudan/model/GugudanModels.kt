@@ -109,6 +109,17 @@ data class AnswerRecord(
     val isCorrect: Boolean get() = selectedAnswer == question.answer
 }
 
+/**
+ * 60초 타임어택 보기 그리드 모드(2×2·3×3·4×4)에서 유지되는 열린 보드와 문제 큐입니다.
+ *
+ * [choices]는 보드에 열린 서로 다른 곱(정답값) 목록이고, [questions]는 현재 문제 + 미리보기 문제들입니다.
+ * 시작할 때는 보드 1개 + 문제 3개(현재 + 미리보기 2개)를, 한 턴 진행할 때는 새 보드 1개 + 새 문제 1개를 담습니다.
+ */
+data class TimeAttackBoard(
+    val choices: List<Int>,
+    val questions: List<Question>,
+)
+
 data class MultiplicationRow(
     val dan: Int,
     val multiplier: Int,
@@ -151,6 +162,12 @@ data class GugudanUiState(
      * 타임어택 외 모드(단별 연습·랜덤 퀴즈·오답 집중 연습)에서는 항상 빈 목록입니다.
      */
     val upcomingQuestions: List<Question> = emptyList(),
+
+    /**
+     * 60초 타임어택 보기 그리드 모드에서 유지되는 열린 보드입니다(서로 다른 곱 [InputMode.choiceCount]개).
+     * 이 모드가 아니면(타임어택 키패드·단별 연습·랜덤 퀴즈·오답 집중 연습) 항상 빈 목록입니다.
+     */
+    val boardChoices: List<Int> = emptyList(),
     val questionIndex: Int = 0,
     val totalQuestions: Int = 10,
     val remainingSeconds: Int = 60,
@@ -193,6 +210,13 @@ data class GugudanUiState(
     /** 60초 타임어택 본 플레이인지 여부입니다(오답 집중 연습은 제외). 다음 문제 미리보기 스택은 이 상태에서만 보입니다. */
     val isTimeAttackRun: Boolean
         get() = gameMode == GameMode.TIME_ATTACK && !isReviewSession
+
+    /**
+     * 60초 타임어택 보기 그리드 모드(2×2·3×3·4×4) '열린 보드 유지 · 1칸 교체'가 켜진 판인지 여부입니다.
+     * 타임어택 키패드와 다른 게임 모드는 보드를 유지하지 않습니다.
+     */
+    val isTimeAttackBoardRun: Boolean
+        get() = isTimeAttackRun && inputMode.isChoiceGrid && boardChoices.isNotEmpty()
 
     /** 이번 판을 10문제 모두 맞혔는지(10/10 만점) 여부입니다. 최단시간 등록 조건이기도 합니다. */
     val isPerfectSpeedRun: Boolean
@@ -246,6 +270,7 @@ fun GugudanUiState.startPracticeForDan(
         highlightedMultiplier = null,
         currentQuestion = firstQuestion,
         upcomingQuestions = emptyList(),
+        boardChoices = emptyList(),
         questionIndex = 0,
         totalQuestions = totalQuestions,
         remainingSeconds = 60,
@@ -277,6 +302,7 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         screen = Screen.Play,
         currentQuestion = firstQuestion,
         upcomingQuestions = emptyList(),
+        boardChoices = emptyList(),
         questionIndex = 0,
         totalQuestions = questions.size,
         remainingSeconds = 60,
@@ -306,10 +332,27 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
  */
 fun GugudanUiState.withTimeAttackQueue(questions: List<Question>): GugudanUiState {
     val current = questions.firstOrNull()
-    if (!isTimeAttackRun || current == null) return copy(upcomingQuestions = emptyList())
+    if (!isTimeAttackRun || current == null) return copy(upcomingQuestions = emptyList(), boardChoices = emptyList())
     return copy(
+        boardChoices = emptyList(),
         currentQuestion = current,
         upcomingQuestions = questions.drop(1).take(TIME_ATTACK_UPCOMING_COUNT),
+    )
+}
+
+/**
+ * 60초 타임어택 보기 그리드 모드에서 유지할 열린 보드([board])와 문제 큐를 화면 상태에 넣습니다.
+ *
+ * 타임어택 보기 그리드 판이 아니거나 보드·문제가 비어 있으면 보드를 비워 기존(문제마다 보기를 새로 섞는) 방식으로 둡니다.
+ */
+fun GugudanUiState.withTimeAttackBoard(board: TimeAttackBoard): GugudanUiState {
+    if (!isTimeAttackRun || !inputMode.isChoiceGrid || board.choices.isEmpty() || board.questions.isEmpty()) {
+        return copy(boardChoices = emptyList())
+    }
+    return copy(
+        boardChoices = board.choices,
+        currentQuestion = board.questions.first(),
+        upcomingQuestions = board.questions.drop(1).take(TIME_ATTACK_UPCOMING_COUNT),
     )
 }
 
@@ -320,14 +363,19 @@ fun GugudanUiState.withTimeAttackQueue(questions: List<Question>): GugudanUiStat
  * 새로 만든 [newQuestion]이 큐 마지막에 채워집니다. 미리보기 큐가 비어 있으면 [newQuestion]을 바로 현재 문제로
  * 쓰고, 타임어택 외 모드에서는 미리보기 큐를 비워 둡니다.
  */
-fun GugudanUiState.shiftTimeAttackQuestion(newQuestion: Question): GugudanUiState {
+fun GugudanUiState.shiftTimeAttackQuestion(
+    newQuestion: Question,
+    boardChoices: List<Int> = emptyList(),
+): GugudanUiState {
     val base =
         copy(
             questionIndex = questionIndex + 1,
             feedback = null,
             keypadInput = "",
         )
-    if (!isTimeAttackRun) return base.copy(currentQuestion = newQuestion, upcomingQuestions = emptyList())
+    if (!isTimeAttackRun) {
+        return base.copy(currentQuestion = newQuestion, upcomingQuestions = emptyList(), boardChoices = emptyList())
+    }
 
     val nextCurrent = upcomingQuestions.firstOrNull()
     val nextUpcoming: List<Question> =
@@ -339,6 +387,7 @@ fun GugudanUiState.shiftTimeAttackQuestion(newQuestion: Question): GugudanUiStat
     return base.copy(
         currentQuestion = nextCurrent ?: newQuestion,
         upcomingQuestions = nextUpcoming,
+        boardChoices = boardChoices,
     )
 }
 

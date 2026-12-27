@@ -63,6 +63,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -2516,8 +2517,10 @@ private fun PlayScreen(
         }
 
         if (inputMode.isChoiceGrid) {
+            // 60초 타임어택 보기 그리드 모드는 유지되는 열린 보드를 그대로 보여 주고(교체된 1칸만 숫자가 바뀜),
+            // 다른 모드는 기존처럼 문제마다 새로 섞은 보기를 보여 줍니다.
             ChoiceGrid(
-                choices = question.choices,
+                choices = if (state.isTimeAttackBoardRun) state.boardChoices else question.choices,
                 columns = inputMode.columns,
                 feedback = state.feedback,
                 onSelect = onSubmitAnswer,
@@ -2837,52 +2840,54 @@ private fun ChoiceGrid(
     val buttonShape = if (rowCount >= 4) RoundedCornerShape(14.dp) else RoundedCornerShape(20.dp)
 
     Column(verticalArrangement = Arrangement.spacedBy(spacing)) {
-        choices.chunked(safeColumns).forEach { rowChoices ->
+        choices.chunked(safeColumns).forEachIndexed { rowIndex, rowChoices ->
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(spacing),
             ) {
-                rowChoices.forEach { choice ->
-                    val targetColor =
-                        when {
-                            feedback == null -> MaterialTheme.colorScheme.surface
-                            choice == feedback.correctAnswer -> CorrectGreen.copy(alpha = 0.2f)
-                            choice == feedback.selectedAnswer && !feedback.isCorrect -> WrongRed.copy(alpha = 0.2f)
-                            else -> MaterialTheme.colorScheme.surface
-                        }
-                    val borderColor =
-                        when {
-                            feedback == null -> MaterialTheme.colorScheme.outlineVariant
-                            choice == feedback.correctAnswer -> CorrectGreen
-                            choice == feedback.selectedAnswer && !feedback.isCorrect -> WrongRed
-                            else -> MaterialTheme.colorScheme.outlineVariant
-                        }
-                    val containerColor by animateColorAsState(targetValue = targetColor, label = "choiceColor")
+                rowChoices.forEachIndexed { columnIndex, choice ->
+                    // RowScope의 weight는 key 밖에서 계산해 두고, 칸 위치를 key로 고정해 보드가 바뀌어도
+                    // 전체가 다시 그려지지 않고 바뀐 1칸만 숫자가 바뀌게 합니다.
+                    val tileModifier = Modifier.weight(1f).height(itemHeight)
+                    key(rowIndex * safeColumns + columnIndex) {
+                        val targetColor =
+                            when {
+                                feedback == null -> MaterialTheme.colorScheme.surface
+                                choice == feedback.correctAnswer -> CorrectGreen.copy(alpha = 0.2f)
+                                choice == feedback.selectedAnswer && !feedback.isCorrect -> WrongRed.copy(alpha = 0.2f)
+                                else -> MaterialTheme.colorScheme.surface
+                            }
+                        val borderColor =
+                            when {
+                                feedback == null -> MaterialTheme.colorScheme.outlineVariant
+                                choice == feedback.correctAnswer -> CorrectGreen
+                                choice == feedback.selectedAnswer && !feedback.isCorrect -> WrongRed
+                                else -> MaterialTheme.colorScheme.outlineVariant
+                            }
+                        val containerColor by animateColorAsState(targetValue = targetColor, label = "choiceColor")
 
-                    OutlinedButton(
-                        onClick = { onSelect(choice) },
-                        enabled = feedback == null,
-                        shape = buttonShape,
-                        border = BorderStroke(2.dp, borderColor),
-                        colors =
-                            ButtonDefaults.outlinedButtonColors(
-                                containerColor = containerColor,
-                                disabledContainerColor = containerColor,
-                                disabledContentColor = MaterialTheme.colorScheme.onSurface,
-                            ),
-                        contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
-                        modifier =
-                            Modifier
-                                .weight(1f)
-                                .height(itemHeight),
-                    ) {
-                        Text(
-                            text = choice.toString(),
-                            fontSize = choiceFontSize,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                        )
+                        OutlinedButton(
+                            onClick = { onSelect(choice) },
+                            enabled = feedback == null,
+                            shape = buttonShape,
+                            border = BorderStroke(2.dp, borderColor),
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    containerColor = containerColor,
+                                    disabledContainerColor = containerColor,
+                                    disabledContentColor = MaterialTheme.colorScheme.onSurface,
+                                ),
+                            contentPadding = PaddingValues(horizontal = 4.dp, vertical = 0.dp),
+                            modifier = tileModifier,
+                        ) {
+                            Text(
+                                text = choice.toString(),
+                                fontSize = choiceFontSize,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                            )
+                        }
                     }
                 }
                 if (rowChoices.size < safeColumns) {
