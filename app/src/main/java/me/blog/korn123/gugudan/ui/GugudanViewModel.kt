@@ -39,6 +39,7 @@ import me.blog.korn123.gugudan.domain.HallOfFameRules
 import me.blog.korn123.gugudan.domain.SpeedRankingRules
 import me.blog.korn123.gugudan.domain.SpeedStopwatch
 import me.blog.korn123.gugudan.domain.TableMasteryRules
+import me.blog.korn123.gugudan.domain.TimeAttackBoardEngine
 import me.blog.korn123.gugudan.domain.buildReviewQuestions
 import me.blog.korn123.gugudan.model.AnswerRecord
 import me.blog.korn123.gugudan.model.FeedbackCue
@@ -54,6 +55,7 @@ import me.blog.korn123.gugudan.model.SpeedRankingBoard
 import me.blog.korn123.gugudan.model.SpeedRankingEntry
 import me.blog.korn123.gugudan.model.TIME_ATTACK_UPCOMING_COUNT
 import me.blog.korn123.gugudan.model.TableScope
+import me.blog.korn123.gugudan.model.TimeAttackBoard
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.model.appendKeypadDigit
 import me.blog.korn123.gugudan.model.completedPracticeDan
@@ -63,6 +65,7 @@ import me.blog.korn123.gugudan.model.shiftTimeAttackQuestion
 import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
 import me.blog.korn123.gugudan.model.withTableScope
+import me.blog.korn123.gugudan.model.withTimeAttackBoard
 import me.blog.korn123.gugudan.model.withTimeAttackQueue
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -469,49 +472,58 @@ class GugudanViewModel @JvmOverloads constructor(
                 current.tableScope.tables.toSet()
             }
 
+        // 60초 타임어택 보기 그리드 모드(2×2·3×3·4×4)는 '열린 보드 유지 · 1칸 교체' 보드를 따로 만듭니다.
+        // 키패드 타임어택과 다른 모드는 기존처럼 문제마다 보기를 새로 섞습니다.
+        val board = startTimeAttackBoardIfSupported(current, activeTables)
+
         // 60초 타임어택은 현재 문제와 다음 미리보기 2문제를 함께 만들고,
         // 다른 모드는 기존처럼 현재 문제 1개만 만듭니다.
         val questions =
-            if (current.gameMode == GameMode.TIME_ATTACK) {
-                GugudanEngine.generateQuestionQueue(
-                    count = 1 + TIME_ATTACK_UPCOMING_COUNT,
-                    tables = activeTables,
-                    multipliers = current.tableScope.multipliers,
-                    choiceCount = current.inputMode.questionChoiceCount,
-                )
-            } else {
-                listOf(
-                    GugudanEngine.generateQuestion(
+            when {
+                board != null -> board.questions
+                current.gameMode == GameMode.TIME_ATTACK ->
+                    GugudanEngine.generateQuestionQueue(
+                        count = 1 + TIME_ATTACK_UPCOMING_COUNT,
                         tables = activeTables,
                         multipliers = current.tableScope.multipliers,
                         choiceCount = current.inputMode.questionChoiceCount,
-                    ),
-                )
+                    )
+                else ->
+                    listOf(
+                        GugudanEngine.generateQuestion(
+                            tables = activeTables,
+                            multipliers = current.tableScope.multipliers,
+                            choiceCount = current.inputMode.questionChoiceCount,
+                        ),
+                    )
             }
         _uiState.update {
-            it.copy(
-                screen = Screen.Play,
-                currentQuestion = questions.first(),
-                upcomingQuestions = emptyList(),
-                questionIndex = 0,
-                totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
-                remainingSeconds = GugudanEngine.TIME_ATTACK_SECONDS,
-                score = 0,
-                combo = 0,
-                maxCombo = 0,
-                records = emptyList(),
-                keypadInput = "",
-                feedback = null,
-                isNewBestScore = false,
-                isReviewSession = false,
-                reviewQuestions = emptyList(),
-                lastMasteryResult = null,
-                hallOfFameSubmission = null,
-                isRegisteringHallOfFame = false,
-                speedRankingSubmission = null,
-                isRegisteringSpeedRanking = false,
-                elapsedMillis = 0L,
-            ).withTimeAttackQueue(questions)
+            val reset =
+                it.copy(
+                    screen = Screen.Play,
+                    currentQuestion = questions.first(),
+                    upcomingQuestions = emptyList(),
+                    boardChoices = emptyList(),
+                    questionIndex = 0,
+                    totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
+                    remainingSeconds = GugudanEngine.TIME_ATTACK_SECONDS,
+                    score = 0,
+                    combo = 0,
+                    maxCombo = 0,
+                    records = emptyList(),
+                    keypadInput = "",
+                    feedback = null,
+                    isNewBestScore = false,
+                    isReviewSession = false,
+                    reviewQuestions = emptyList(),
+                    lastMasteryResult = null,
+                    hallOfFameSubmission = null,
+                    isRegisteringHallOfFame = false,
+                    speedRankingSubmission = null,
+                    isRegisteringSpeedRanking = false,
+                    elapsedMillis = 0L,
+                )
+            if (board != null) reset.withTimeAttackBoard(board) else reset.withTimeAttackQueue(questions)
         }
 
         if (current.gameMode == GameMode.TIME_ATTACK) {
@@ -520,6 +532,19 @@ class GugudanViewModel @JvmOverloads constructor(
         } else {
             startSpeedStopwatch()
         }
+    }
+
+    /** 60초 타임어택 보기 그리드 판이면 열린 보드와 첫 문제 큐를, 아니면 `null`을 돌려줍니다. */
+    private fun startTimeAttackBoardIfSupported(
+        state: GugudanUiState,
+        activeTables: Set<Int>,
+    ): TimeAttackBoard? {
+        if (state.gameMode != GameMode.TIME_ATTACK || !state.inputMode.isChoiceGrid) return null
+        return TimeAttackBoardEngine.start(
+            choiceCount = state.inputMode.choiceCount,
+            tables = activeTables,
+            multipliers = state.tableScope.multipliers,
+        )
     }
 
     /** 결과 화면의 '다시 하기'입니다. 오답 연습이었다면 같은 오답으로 다시 시작합니다. */
@@ -668,6 +693,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 keypadInput = "",
                 highlightedMultiplier = null,
                 upcomingQuestions = emptyList(),
+                boardChoices = emptyList(),
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -688,6 +714,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 feedback = null,
                 keypadInput = "",
                 upcomingQuestions = emptyList(),
+                boardChoices = emptyList(),
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -726,6 +753,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 it.copy(
                     currentQuestion = state.reviewQuestions[nextIndex],
                     upcomingQuestions = emptyList(),
+                    boardChoices = emptyList(),
                     questionIndex = nextIndex,
                     feedback = null,
                     keypadInput = "",
@@ -747,6 +775,9 @@ class GugudanViewModel @JvmOverloads constructor(
                 state.tableScope.tables.toSet()
             }
         if (state.gameMode == GameMode.TIME_ATTACK) {
+            if (state.isTimeAttackBoardRun) {
+                advanceTimeAttackBoard(state, activeTables)?.let { return }
+            }
             // 미리보기 큐의 마지막 문제(나오는 순서상 바로 앞 문제)와 겹치지 않는 새 문제를 만들어
             // 큐를 FIFO로 한 칸 당깁니다: upcoming[0] → 현재, upcoming[1] → upcoming[0], 새 문제 → 마지막.
             val previousForNew = state.upcomingQuestions.lastOrNull() ?: state.currentQuestion
@@ -773,11 +804,36 @@ class GugudanViewModel @JvmOverloads constructor(
             it.copy(
                 currentQuestion = nextQuestion,
                 upcomingQuestions = emptyList(),
+                boardChoices = emptyList(),
                 questionIndex = nextIndex,
                 feedback = null,
                 keypadInput = "",
             )
         }
+    }
+
+    /**
+     * 60초 타임어택 보기 그리드 판을 한 턴 진행합니다.
+     *
+     * 보드에서 현재 문제의 정답 카드가 있던 1칸만 새 곱으로 바뀌고, 나머지 칸은 값·위치를 그대로 둡니다.
+     * 진행한 경우 `true`를 돌려주고, 보드를 유지할 수 없으면 `false`를 돌려 기존 전체 셔플 폴백에 맡깁니다.
+     */
+    private fun advanceTimeAttackBoard(
+        state: GugudanUiState,
+        activeTables: Set<Int>,
+    ): Boolean {
+        val current = state.currentQuestion ?: return false
+        val step =
+            TimeAttackBoardEngine.advance(
+                board = state.boardChoices,
+                current = current,
+                upcoming = state.upcomingQuestions,
+                tables = activeTables,
+                multipliers = state.tableScope.multipliers,
+            )
+        if (step == null || step.questions.isEmpty()) return false
+        _uiState.update { it.shiftTimeAttackQuestion(step.questions.first(), step.choices) }
+        return true
     }
 
     private fun finishGame() {
@@ -807,6 +863,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 feedback = null,
                 keypadInput = "",
                 upcomingQuestions = emptyList(),
+                boardChoices = emptyList(),
                 bestTimeAttackScore = newBest,
                 isNewBestScore = isNewBestScore,
                 lastMasteryResult = null,
