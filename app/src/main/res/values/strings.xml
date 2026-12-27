@@ -74,6 +74,9 @@
     <string name="play_stat_time_left">남은 시간</string>
     <string name="play_stat_seconds">%1$d초</string>
     <string name="play_stat_question">문제</string>
+    <string name="play_stat_correct_mark">O</string>
+    <string name="play_stat_wrong_mark">X</string>
+    <string name="play_stat_answer_counts">정답 %1$d개, 오답 %2$d개</string>
     <string name="play_review_progress">오답 집중 연습 · %1$d번째 문제</string>
     <string name="play_feedback_correct">정답이에요!</string>
     <string name="play_feedback_wrong">아쉬워요! 정답은 %1$d</string>

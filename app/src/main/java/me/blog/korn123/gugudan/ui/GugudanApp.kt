@@ -77,6 +77,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -2442,22 +2444,31 @@ private fun PlayScreen(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.End),
+                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                StatBadge(label = stringResource(R.string.play_stat_score), value = "${state.score}")
-                StatBadge(label = stringResource(R.string.play_stat_combo), value = "${state.combo}")
-                if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
-                    StatBadge(
-                        label = stringResource(R.string.play_stat_time_left),
-                        value = stringResource(R.string.play_stat_seconds, state.remainingSeconds),
-                        highlight = state.remainingSeconds <= 10,
-                    )
-                } else {
-                    StatBadge(
-                        label = stringResource(R.string.play_stat_question),
-                        value = "${state.questionIndex + 1}/${state.totalQuestions}",
-                    )
+                AnswerCountBadge(
+                    correctCount = state.correctCount,
+                    wrongCount = state.wrongRecords.size,
+                )
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    StatBadge(label = stringResource(R.string.play_stat_score), value = "${state.score}")
+                    StatBadge(label = stringResource(R.string.play_stat_combo), value = "${state.combo}")
+                    if (state.gameMode == GameMode.TIME_ATTACK && !state.isReviewSession) {
+                        StatBadge(
+                            label = stringResource(R.string.play_stat_time_left),
+                            value = stringResource(R.string.play_stat_seconds, state.remainingSeconds),
+                            highlight = state.remainingSeconds <= 10,
+                        )
+                    } else {
+                        StatBadge(
+                            label = stringResource(R.string.play_stat_question),
+                            value = "${state.questionIndex + 1}/${state.totalQuestions}",
+                        )
+                    }
                 }
             }
 
@@ -2773,6 +2784,83 @@ private fun StatBadge(
                 color = if (highlight) WrongRed else MaterialTheme.colorScheme.onSurface,
             )
         }
+    }
+}
+
+/**
+ * 플레이 화면 상단 왼쪽에 보여 주는 정답(O)·오답(X) 개수 배지입니다.
+ * [StatBadge]와 같은 둥근 표면 톤에 한 줄로 줄여, 좁은 화면에서도 오른쪽 통계 배지 3개와 나란히 들어갑니다.
+ */
+@Composable
+private fun AnswerCountBadge(
+    correctCount: Int,
+    wrongCount: Int,
+    modifier: Modifier = Modifier,
+) {
+    val description = stringResource(R.string.play_stat_answer_counts, correctCount, wrongCount)
+    Surface(
+        shape = RoundedCornerShape(12.dp),
+        color = MaterialTheme.colorScheme.surfaceVariant,
+        modifier =
+            modifier.clearAndSetSemantics {
+                contentDescription = description
+            },
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            AnswerCountMark(
+                mark = stringResource(R.string.play_stat_correct_mark),
+                count = correctCount,
+                color = CorrectGreen,
+            )
+            Box(
+                modifier =
+                    Modifier
+                        .padding(horizontal = 4.dp)
+                        .width(1.dp)
+                        .height(14.dp)
+                        .background(MaterialTheme.colorScheme.outlineVariant),
+            )
+            AnswerCountMark(
+                mark = stringResource(R.string.play_stat_wrong_mark),
+                count = wrongCount,
+                color = WrongRed,
+            )
+        }
+    }
+}
+
+@Composable
+private fun AnswerCountMark(
+    mark: String,
+    count: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            text = mark,
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.ExtraBold,
+            color = color,
+            maxLines = 1,
+            softWrap = false,
+        )
+        Text(
+            text = "$count",
+            style = MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            softWrap = false,
+        )
     }
 }
 

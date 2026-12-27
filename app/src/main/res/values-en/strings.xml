@@ -77,6 +77,9 @@
     <string name="play_stat_time_left">Time left</string>
     <string name="play_stat_seconds">%1$ds</string>
     <string name="play_stat_question">Question</string>
+    <string name="play_stat_correct_mark">O</string>
+    <string name="play_stat_wrong_mark">X</string>
+    <string name="play_stat_answer_counts">%1$d correct, %2$d wrong</string>
     <string name="play_review_progress">Wrong-answer practice · question %1$d</string>
     <string name="play_feedback_correct">Correct!</string>
     <string name="play_feedback_wrong">Not quite — the answer is %1$d</string>
