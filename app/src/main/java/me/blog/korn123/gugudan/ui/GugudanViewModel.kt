@@ -52,15 +52,18 @@ import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.SpeedRankingBoard
 import me.blog.korn123.gugudan.model.SpeedRankingEntry
+import me.blog.korn123.gugudan.model.TIME_ATTACK_UPCOMING_COUNT
 import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
 import me.blog.korn123.gugudan.model.appendKeypadDigit
 import me.blog.korn123.gugudan.model.completedPracticeDan
 import me.blog.korn123.gugudan.model.keypadAnswerValue
 import me.blog.korn123.gugudan.model.removeKeypadDigit
+import me.blog.korn123.gugudan.model.shiftTimeAttackQuestion
 import me.blog.korn123.gugudan.model.startPracticeForDan
 import me.blog.korn123.gugudan.model.startReviewSession
 import me.blog.korn123.gugudan.model.withTableScope
+import me.blog.korn123.gugudan.model.withTimeAttackQueue
 
 @OptIn(ExperimentalCoroutinesApi::class)
 class GugudanViewModel @JvmOverloads constructor(
@@ -466,16 +469,30 @@ class GugudanViewModel @JvmOverloads constructor(
                 current.tableScope.tables.toSet()
             }
 
-        val firstQuestion =
-            GugudanEngine.generateQuestion(
-                tables = activeTables,
-                multipliers = current.tableScope.multipliers,
-                choiceCount = current.inputMode.questionChoiceCount,
-            )
+        // 60초 타임어택은 현재 문제와 다음 미리보기 2문제를 함께 만들고,
+        // 다른 모드는 기존처럼 현재 문제 1개만 만듭니다.
+        val questions =
+            if (current.gameMode == GameMode.TIME_ATTACK) {
+                GugudanEngine.generateQuestionQueue(
+                    count = 1 + TIME_ATTACK_UPCOMING_COUNT,
+                    tables = activeTables,
+                    multipliers = current.tableScope.multipliers,
+                    choiceCount = current.inputMode.questionChoiceCount,
+                )
+            } else {
+                listOf(
+                    GugudanEngine.generateQuestion(
+                        tables = activeTables,
+                        multipliers = current.tableScope.multipliers,
+                        choiceCount = current.inputMode.questionChoiceCount,
+                    ),
+                )
+            }
         _uiState.update {
             it.copy(
                 screen = Screen.Play,
-                currentQuestion = firstQuestion,
+                currentQuestion = questions.first(),
+                upcomingQuestions = emptyList(),
                 questionIndex = 0,
                 totalQuestions = GugudanEngine.DEFAULT_QUIZ_COUNT,
                 remainingSeconds = GugudanEngine.TIME_ATTACK_SECONDS,
@@ -494,7 +511,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 speedRankingSubmission = null,
                 isRegisteringSpeedRanking = false,
                 elapsedMillis = 0L,
-            )
+            ).withTimeAttackQueue(questions)
         }
 
         if (current.gameMode == GameMode.TIME_ATTACK) {
@@ -650,6 +667,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 feedback = null,
                 keypadInput = "",
                 highlightedMultiplier = null,
+                upcomingQuestions = emptyList(),
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -669,6 +687,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 screen = Screen.WrongAnswers,
                 feedback = null,
                 keypadInput = "",
+                upcomingQuestions = emptyList(),
                 isReviewSession = false,
                 reviewQuestions = emptyList(),
                 elapsedMillis = 0L,
@@ -706,6 +725,7 @@ class GugudanViewModel @JvmOverloads constructor(
             _uiState.update {
                 it.copy(
                     currentQuestion = state.reviewQuestions[nextIndex],
+                    upcomingQuestions = emptyList(),
                     questionIndex = nextIndex,
                     feedback = null,
                     keypadInput = "",
@@ -726,6 +746,21 @@ class GugudanViewModel @JvmOverloads constructor(
             } else {
                 state.tableScope.tables.toSet()
             }
+        if (state.gameMode == GameMode.TIME_ATTACK) {
+            // 미리보기 큐의 마지막 문제(나오는 순서상 바로 앞 문제)와 겹치지 않는 새 문제를 만들어
+            // 큐를 FIFO로 한 칸 당깁니다: upcoming[0] → 현재, upcoming[1] → upcoming[0], 새 문제 → 마지막.
+            val previousForNew = state.upcomingQuestions.lastOrNull() ?: state.currentQuestion
+            val newQuestion =
+                GugudanEngine.generateQuestion(
+                    tables = activeTables,
+                    multipliers = state.tableScope.multipliers,
+                    previous = previousForNew,
+                    choiceCount = state.inputMode.questionChoiceCount,
+                )
+            _uiState.update { it.shiftTimeAttackQuestion(newQuestion) }
+            return
+        }
+
         val nextQuestion =
             GugudanEngine.generateQuestion(
                 tables = activeTables,
@@ -737,6 +772,7 @@ class GugudanViewModel @JvmOverloads constructor(
         _uiState.update {
             it.copy(
                 currentQuestion = nextQuestion,
+                upcomingQuestions = emptyList(),
                 questionIndex = nextIndex,
                 feedback = null,
                 keypadInput = "",
@@ -770,6 +806,7 @@ class GugudanViewModel @JvmOverloads constructor(
                 screen = Screen.Result,
                 feedback = null,
                 keypadInput = "",
+                upcomingQuestions = emptyList(),
                 bestTimeAttackScore = newBest,
                 isNewBestScore = isNewBestScore,
                 lastMasteryResult = null,

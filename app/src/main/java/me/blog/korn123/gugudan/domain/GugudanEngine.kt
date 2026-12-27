@@ -72,6 +72,37 @@ object GugudanEngine {
     }
 
     /**
+     * 문제 [count]개를 이어서 만듭니다. 두 번째 문제부터는 바로 앞 문제를 [previous]로 넘겨
+     * `(a, b)`가 연속으로 같은 문제가 나오지 않도록 [generateQuestion]의 기존 규칙을 그대로 지킵니다.
+     * 60초 타임어택의 현재 문제 + 다음 미리보기 큐를 한 번에 만들 때 씁니다.
+     */
+    fun generateQuestionQueue(
+        count: Int,
+        tables: Set<Int>,
+        multipliers: IntRange = MULTIPLIER_RANGE,
+        previous: Question? = null,
+        choiceCount: Int = DEFAULT_CHOICE_COUNT,
+        random: Random = Random.Default,
+    ): List<Question> {
+        if (count <= 0) return emptyList()
+        val questions = ArrayList<Question>(count)
+        var lastQuestion = previous
+        repeat(count) {
+            val nextQuestion =
+                generateQuestion(
+                    tables = tables,
+                    multipliers = multipliers,
+                    previous = lastQuestion,
+                    choiceCount = choiceCount,
+                    random = random,
+                )
+            questions.add(nextQuestion)
+            lastQuestion = nextQuestion
+        }
+        return questions
+    }
+
+    /**
      * 정답을 포함한 서로 다른 보기 [choiceCount]개를 만듭니다.
      *
      * 오답 보기는 이웃한 곱(`left × (right ± 1)`, `(left ± 1) × right`)과 정답의
