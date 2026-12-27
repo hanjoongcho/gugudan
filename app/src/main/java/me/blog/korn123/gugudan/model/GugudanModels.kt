@@ -27,6 +27,9 @@ const val DEFAULT_CHOICE_COUNT: Int = 4
 /** 10문제 모드(단별 연습·랜덤 퀴즈)의 문제 수입니다. 최단시간 기록도 이 문제 수를 모두 맞혀야 인정됩니다. */
 const val QUIZ_QUESTION_COUNT: Int = 10
 
+/** 60초 타임어택에서 현재 문제 아래에 미리 보여 주는 다음 문제 수입니다. */
+const val TIME_ATTACK_UPCOMING_COUNT: Int = 2
+
 enum class GameMode {
     STAGE_PRACTICE,
     RANDOM_QUIZ,
@@ -141,6 +144,13 @@ data class GugudanUiState(
     val tableScope: TableScope = TableScope.BASIC,
     val selectedTables: Set<Int> = setOf(2, 3, 4, 5, 6, 7, 8, 9),
     val currentQuestion: Question? = null,
+
+    /**
+     * 60초 타임어택에서 현재 문제 다음에 나올 문제 미리보기 큐입니다(길이 [TIME_ATTACK_UPCOMING_COUNT]).
+     * 답을 제출해 다음 문제로 넘어가면 `upcomingQuestions[0]`이 현재 문제가 되고, 큐 뒤에 새 문제가 채워집니다.
+     * 타임어택 외 모드(단별 연습·랜덤 퀴즈·오답 집중 연습)에서는 항상 빈 목록입니다.
+     */
+    val upcomingQuestions: List<Question> = emptyList(),
     val questionIndex: Int = 0,
     val totalQuestions: Int = 10,
     val remainingSeconds: Int = 60,
@@ -179,6 +189,10 @@ data class GugudanUiState(
      */
     val isSpeedRun: Boolean
         get() = !isReviewSession && (gameMode == GameMode.STAGE_PRACTICE || gameMode == GameMode.RANDOM_QUIZ)
+
+    /** 60초 타임어택 본 플레이인지 여부입니다(오답 집중 연습은 제외). 다음 문제 미리보기 스택은 이 상태에서만 보입니다. */
+    val isTimeAttackRun: Boolean
+        get() = gameMode == GameMode.TIME_ATTACK && !isReviewSession
 
     /** 이번 판을 10문제 모두 맞혔는지(10/10 만점) 여부입니다. 최단시간 등록 조건이기도 합니다. */
     val isPerfectSpeedRun: Boolean
@@ -231,6 +245,7 @@ fun GugudanUiState.startPracticeForDan(
         tableDan = target,
         highlightedMultiplier = null,
         currentQuestion = firstQuestion,
+        upcomingQuestions = emptyList(),
         questionIndex = 0,
         totalQuestions = totalQuestions,
         remainingSeconds = 60,
@@ -261,6 +276,7 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
     return copy(
         screen = Screen.Play,
         currentQuestion = firstQuestion,
+        upcomingQuestions = emptyList(),
         questionIndex = 0,
         totalQuestions = questions.size,
         remainingSeconds = 60,
@@ -279,6 +295,50 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         speedRankingSubmission = null,
         isRegisteringSpeedRanking = false,
         elapsedMillis = 0L,
+    )
+}
+
+/**
+ * 60초 타임어택을 시작할 때 만든 문제 시퀀스([questions]: 현재 문제 1개 + 다음 문제들)로
+ * 현재 문제와 미리보기 큐(최대 [TIME_ATTACK_UPCOMING_COUNT]개)를 나눠 화면 상태에 넣습니다.
+ *
+ * 타임어택이 아닌 모드(단별 연습·랜덤 퀴즈·오답 집중 연습)에서는 미리보기 큐를 비워 둡니다.
+ */
+fun GugudanUiState.withTimeAttackQueue(questions: List<Question>): GugudanUiState {
+    val current = questions.firstOrNull()
+    if (!isTimeAttackRun || current == null) return copy(upcomingQuestions = emptyList())
+    return copy(
+        currentQuestion = current,
+        upcomingQuestions = questions.drop(1).take(TIME_ATTACK_UPCOMING_COUNT),
+    )
+}
+
+/**
+ * 60초 타임어택에서 답을 제출해 다음 문제로 넘어갈 때 미리보기 큐를 FIFO로 한 칸 당깁니다.
+ *
+ * `upcomingQuestions[0]`이 현재 문제가 되고, `upcomingQuestions[1]`이 `upcomingQuestions[0]`으로 당겨지며,
+ * 새로 만든 [newQuestion]이 큐 마지막에 채워집니다. 미리보기 큐가 비어 있으면 [newQuestion]을 바로 현재 문제로
+ * 쓰고, 타임어택 외 모드에서는 미리보기 큐를 비워 둡니다.
+ */
+fun GugudanUiState.shiftTimeAttackQuestion(newQuestion: Question): GugudanUiState {
+    val base =
+        copy(
+            questionIndex = questionIndex + 1,
+            feedback = null,
+            keypadInput = "",
+        )
+    if (!isTimeAttackRun) return base.copy(currentQuestion = newQuestion, upcomingQuestions = emptyList())
+
+    val nextCurrent = upcomingQuestions.firstOrNull()
+    val nextUpcoming: List<Question> =
+        if (nextCurrent == null) {
+            emptyList()
+        } else {
+            (upcomingQuestions.drop(1) + newQuestion).take(TIME_ATTACK_UPCOMING_COUNT)
+        }
+    return base.copy(
+        currentQuestion = nextCurrent ?: newQuestion,
+        upcomingQuestions = nextUpcoming,
     )
 }
 

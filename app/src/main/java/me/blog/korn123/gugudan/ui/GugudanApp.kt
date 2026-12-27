@@ -73,13 +73,17 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import me.blog.korn123.gugudan.R
 import me.blog.korn123.gugudan.domain.GugudanEngine
 import me.blog.korn123.gugudan.domain.SpeedRankingRules
@@ -93,6 +97,7 @@ import me.blog.korn123.gugudan.model.HallOfFameBoardType
 import me.blog.korn123.gugudan.model.HallOfFameEntry
 import me.blog.korn123.gugudan.model.InputMode
 import me.blog.korn123.gugudan.model.MultiplicationRow
+import me.blog.korn123.gugudan.model.Question
 import me.blog.korn123.gugudan.model.Screen
 import me.blog.korn123.gugudan.model.SpeedRankingEntry
 import me.blog.korn123.gugudan.model.TableScope
@@ -2495,38 +2500,19 @@ private fun PlayScreen(
             }
         }
 
-        Card(
-            shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Column(
-                modifier =
-                    Modifier
-                        .fillMaxWidth()
-                        .padding(
-                            vertical =
-                                when {
-                                    choiceRows >= 4 -> 20.dp
-                                    choiceRows == 3 -> 28.dp
-                                    else -> 36.dp
-                                },
-                            horizontal = 24.dp,
-                        ),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Text(
-                    text = "${question.left} × ${question.right} = ?",
-                    fontSize = if (question.left > 9 || question.right > 9) 40.sp else 48.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                )
-
-                FeedbackBanner(feedback = state.feedback)
-            }
+        if (state.isTimeAttackRun) {
+            TimeAttackQuestionCardStack(
+                question = question,
+                upcoming = state.upcomingQuestions,
+                feedback = state.feedback,
+                choiceRows = choiceRows,
+            )
+        } else {
+            QuestionCard(
+                question = question,
+                feedback = state.feedback,
+                verticalPadding = questionCardVerticalPadding(choiceRows),
+            )
         }
 
         if (inputMode.isChoiceGrid) {
@@ -2543,6 +2529,211 @@ private fun PlayScreen(
                 onDigit = onAppendDigit,
                 onBackspace = onBackspaceDigit,
                 onSubmit = onSubmitKeypad,
+            )
+        }
+    }
+}
+
+@Composable
+private fun QuestionCard(
+    question: Question,
+    feedback: FeedbackState?,
+    verticalPadding: Dp,
+    modifier: Modifier = Modifier,
+) {
+    Card(
+        shape = RoundedCornerShape(28.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+        modifier = modifier.fillMaxWidth(),
+    ) {
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .padding(vertical = verticalPadding, horizontal = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                text = "${question.left} × ${question.right} = ?",
+                fontSize = if (question.left > 9 || question.right > 9) 40.sp else 48.sp,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center,
+            )
+
+            FeedbackBanner(feedback = feedback)
+        }
+    }
+}
+
+/** 단별 연습·랜덤 퀴즈·오답 집중 연습에서 쓰는 기존 문제 카드의 세로 패딩입니다. */
+private fun questionCardVerticalPadding(choiceRows: Int): Dp =
+    when {
+        choiceRows >= 4 -> 20.dp
+        choiceRows == 3 -> 28.dp
+        else -> 36.dp
+    }
+
+/** 60초 타임어택 문제 카드의 세로 패딩입니다. 아래 미리보기 스택 2장(노출 합 60dp)이 들어가도록 조금 줄입니다. */
+private fun timeAttackQuestionCardVerticalPadding(choiceRows: Int): Dp =
+    when {
+        choiceRows >= 4 -> 12.dp
+        choiceRows == 3 -> 16.dp
+        else -> 20.dp
+    }
+
+/** 타임어택 미리보기 카드가 현재 카드 아래로 노출되는 높이입니다. */
+private val UpcomingPeekHeight = 30.dp
+
+/** 미리보기 카드 자체 높이입니다. 위쪽은 앞 카드에 가려져 [UpcomingOverlap]만큼은 보이지 않습니다. */
+private val UpcomingCardHeight = 52.dp
+
+/** 앞 카드에 가려지는 겹침 offset입니다(카드 높이 52dp - 노출 30dp = 22dp). */
+private val UpcomingOverlap = UpcomingCardHeight - UpcomingPeekHeight
+
+/** 미리보기 1번째 카드의 좌우 축소 여백입니다. */
+private val UpcomingFirstInset = 14.dp
+
+/** 미리보기 2번째 카드의 좌우 축소 여백입니다(1번째보다 더 좁게). */
+private val UpcomingSecondInset = 28.dp
+
+/** 노출 영역(아래 30dp) 안에서 미리보기 식이 바닥에 닿지 않도록 두는 여백입니다. */
+private val UpcomingTextBottomPadding = 4.dp
+
+/**
+ * 60초 타임어택 전용 '겹친 카드 스택(A안)'입니다.
+ *
+ * 현재 문제 카드를 맨 위(zIndex 2)에 두고, 그 아래에 다음 1번째 카드(좌우 14dp 축소, zIndex 1)와
+ * 다음 2번째 카드(좌우 28dp 축소, zIndex 0)를 앞 카드 밑단에 22dp씩 겹쳐 노출 30dp씩 계단식으로 보여 줍니다.
+ * 스택 전체 높이 = 현재 카드 높이 + 노출 30dp × 미리보기 수(최대 2)입니다.
+ */
+@Composable
+private fun TimeAttackQuestionCardStack(
+    question: Question,
+    upcoming: List<Question>,
+    feedback: FeedbackState?,
+    choiceRows: Int,
+    modifier: Modifier = Modifier,
+) {
+    if (upcoming.isEmpty()) {
+        QuestionCard(
+            question = question,
+            feedback = feedback,
+            verticalPadding = timeAttackQuestionCardVerticalPadding(choiceRows),
+            modifier = modifier,
+        )
+        return
+    }
+
+    Layout(
+        modifier = modifier.fillMaxWidth(),
+        content = {
+            QuestionCard(
+                question = question,
+                feedback = feedback,
+                verticalPadding = timeAttackQuestionCardVerticalPadding(choiceRows),
+                modifier = Modifier.zIndex(2f),
+            )
+            upcoming.getOrNull(0)?.let { next ->
+                UpcomingQuestionCard(
+                    question = next,
+                    depth = 0,
+                    modifier = Modifier.zIndex(1f),
+                )
+            }
+            upcoming.getOrNull(1)?.let { next ->
+                UpcomingQuestionCard(
+                    question = next,
+                    depth = 1,
+                    modifier = Modifier.zIndex(0f),
+                )
+            }
+        },
+    ) { measurables, constraints ->
+        val width = constraints.maxWidth
+        val currentCard = measurables.first().measure(Constraints(minWidth = width, maxWidth = width))
+        val previewCards =
+            measurables.drop(1).mapIndexed { index, measurable ->
+                val inset = if (index == 0) UpcomingFirstInset else UpcomingSecondInset
+                val previewWidth = (width - inset.roundToPx() * 2).coerceAtLeast(0)
+                measurable.measure(Constraints(minWidth = previewWidth, maxWidth = previewWidth))
+            }
+
+        val overlap = UpcomingOverlap.roundToPx()
+        var bottom = currentCard.height
+        val placedPreviews =
+            previewCards.mapIndexed { index, preview ->
+                val inset = if (index == 0) UpcomingFirstInset else UpcomingSecondInset
+                val top = bottom - overlap
+                bottom = top + preview.height
+                Triple(top, inset.roundToPx(), preview)
+            }
+        val totalHeight = maxOf(currentCard.height, bottom)
+
+        layout(width, totalHeight) {
+            currentCard.placeRelative(x = 0, y = 0)
+            placedPreviews.forEach { (top, left, preview) ->
+                preview.placeRelative(x = left, y = top)
+            }
+        }
+    }
+}
+
+/**
+ * 타임어택 카드 스택에서 현재 문제 카드 아래에 겹쳐 보이는 다음 문제 카드입니다.
+ * 카드 위쪽 [UpcomingOverlap]은 앞 카드에 가려지고 아래쪽 [UpcomingPeekHeight]만 보이므로,
+ * 식(`9 × 5 =`)은 노출되는 아래 영역 안에 놓습니다.
+ * [depth] 0(다음 1번째)은 조금 진한 surfaceVariant, 1(다음 2번째)은 더 옅은 톤과 테두리로 표현합니다.
+ */
+@Composable
+private fun UpcomingQuestionCard(
+    question: Question,
+    depth: Int,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor =
+        if (depth == 0) {
+            MaterialTheme.colorScheme.surfaceVariant
+        } else {
+            MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
+        }
+    val borderColor =
+        if (depth == 0) {
+            MaterialTheme.colorScheme.outlineVariant
+        } else {
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+        }
+    val textColor =
+        if (depth == 0) {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
+        }
+
+    Card(
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = BorderStroke(1.dp, borderColor),
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .height(UpcomingCardHeight),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(bottom = UpcomingTextBottomPadding),
+            contentAlignment = Alignment.BottomCenter,
+        ) {
+            Text(
+                text = "${question.left} × ${question.right} =",
+                fontSize = 17.sp,
+                fontWeight = FontWeight.Bold,
+                color = textColor,
+                maxLines = 1,
             )
         }
     }

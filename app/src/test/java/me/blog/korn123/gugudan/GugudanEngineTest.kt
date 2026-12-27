@@ -180,4 +180,46 @@ class GugudanEngineTest {
         assertEquals(1, choices.count { it == 2 })
         assertTrue(choices.all { it >= 1 })
     }
+
+    @Test
+    fun generateQuestionQueue_returnsRequestedCountWithoutConsecutiveDuplicates() {
+        val random = Random(2026)
+        repeat(30) {
+            val queue =
+                GugudanEngine.generateQuestionQueue(
+                    count = 3,
+                    tables = (2..9).toSet(),
+                    choiceCount = InputMode.GRID_4X4.questionChoiceCount,
+                    random = random,
+                )
+            assertEquals(3, queue.size)
+            queue.forEach { question ->
+                assertEquals(16, question.choices.size)
+                assertTrue(question.choices.contains(question.answer))
+            }
+            queue.zipWithNext().forEach { (previous, next) ->
+                assertTrue(
+                    "연속 중복 문제: ${previous.left}×${previous.right}",
+                    previous.left != next.left || previous.right != next.right,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun generateQuestionQueue_startsWithPreviousQuestionGuard() {
+        val random = Random(7)
+        val previous = GugudanEngine.generateQuestion(tables = setOf(3), multipliers = 1..9, random = random)
+        val next =
+            GugudanEngine.generateQuestionQueue(
+                count = 1,
+                tables = setOf(3),
+                multipliers = 1..9,
+                previous = previous,
+                random = random,
+            ).single()
+
+        assertTrue(previous.left != next.left || previous.right != next.right)
+        assertEquals(0, GugudanEngine.generateQuestionQueue(count = 0, tables = setOf(3)).size)
+    }
 }
