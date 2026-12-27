@@ -83,6 +83,7 @@
     <string name="play_keypad_placeholder">답을 입력하세요</string>
     <string name="play_keypad_delete">지우기</string>
     <string name="play_keypad_submit">확인</string>
+    <string name="play_time_attack_countdown">잠시 후 시작해요</string>
 
     <!-- 결과 -->
     <string name="result_title">결과</string>

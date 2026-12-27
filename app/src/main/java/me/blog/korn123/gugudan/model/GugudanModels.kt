@@ -30,6 +30,12 @@ const val QUIZ_QUESTION_COUNT: Int = 10
 /** 60초 타임어택에서 현재 문제 아래에 미리 보여 주는 다음 문제 수입니다. */
 const val TIME_ATTACK_UPCOMING_COUNT: Int = 2
 
+/** 60초 타임어택 시작 전 카운트다운의 시작 숫자입니다(3 → 2 → 1). */
+const val TIME_ATTACK_COUNTDOWN_START: Int = 3
+
+/** 60초 타임어택 카운트다운 숫자 하나가 화면에 머무는 시간(밀리초)입니다. */
+const val TIME_ATTACK_COUNTDOWN_STEP_MILLIS: Long = 800L
+
 enum class GameMode {
     STAGE_PRACTICE,
     RANDOM_QUIZ,
@@ -171,6 +177,13 @@ data class GugudanUiState(
     val questionIndex: Int = 0,
     val totalQuestions: Int = 10,
     val remainingSeconds: Int = 60,
+
+    /**
+     * 60초 타임어택 본 게임을 시작하기 전 카운트다운 숫자입니다(3 → 2 → 1).
+     * 타임어택을 시작하면 [TIME_ATTACK_COUNTDOWN_START]로 시작해 [TIME_ATTACK_COUNTDOWN_STEP_MILLIS]마다 하나씩 내려가고,
+     * 1 다음에는 null로 해제되어 그때 60초 타이머가 시작됩니다. 다른 모드·오답 집중 연습에서는 항상 null입니다.
+     */
+    val countdownValue: Int? = null,
     val score: Int = 0,
     val combo: Int = 0,
     val maxCombo: Int = 0,
@@ -210,6 +223,9 @@ data class GugudanUiState(
     /** 60초 타임어택 본 플레이인지 여부입니다(오답 집중 연습은 제외). 다음 문제 미리보기 스택은 이 상태에서만 보입니다. */
     val isTimeAttackRun: Boolean
         get() = gameMode == GameMode.TIME_ATTACK && !isReviewSession
+
+    /** 60초 타임어택 시작 전 3 → 2 → 1 카운트다운이 진행 중인지 여부입니다. 이 동안에는 답 입력을 받지 않습니다. */
+    val isCountingDown: Boolean get() = countdownValue != null
 
     /**
      * 60초 타임어택 보기 그리드 모드(2×2·3×3·4×4) '열린 보드 유지 · 1칸 교체'가 켜진 판인지 여부입니다.
@@ -274,6 +290,7 @@ fun GugudanUiState.startPracticeForDan(
         questionIndex = 0,
         totalQuestions = totalQuestions,
         remainingSeconds = 60,
+        countdownValue = null,
         score = 0,
         combo = 0,
         maxCombo = 0,
@@ -306,6 +323,7 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         questionIndex = 0,
         totalQuestions = questions.size,
         remainingSeconds = 60,
+        countdownValue = null,
         score = 0,
         combo = 0,
         maxCombo = 0,
@@ -323,6 +341,24 @@ fun GugudanUiState.startReviewSession(questions: List<Question>): GugudanUiState
         elapsedMillis = 0L,
     )
 }
+
+/**
+ * 60초 타임어택 본 게임을 시작할 때 카운트다운을 [TIME_ATTACK_COUNTDOWN_START]로 켭니다.
+ * 문제 큐·보드는 이미 준비된 상태 그대로 두어 카운트다운 중에도 문제 카드와 보기를 미리 볼 수 있게 합니다.
+ * 타임어택 본 게임이 아니면(단별 연습·랜덤 퀴즈·오답 집중 연습) 카운트다운 없이 null로 둡니다.
+ */
+fun GugudanUiState.withTimeAttackCountdownStart(): GugudanUiState =
+    copy(countdownValue = if (isTimeAttackRun) TIME_ATTACK_COUNTDOWN_START else null)
+
+/** 카운트다운 숫자를 하나 내립니다. 1 다음에는 null로 해제되어 카운트다운이 끝납니다. */
+fun GugudanUiState.nextTimeAttackCountdown(): GugudanUiState {
+    val current = countdownValue ?: return this
+    return copy(countdownValue = if (current <= 1) null else current - 1)
+}
+
+/** 진행 중인 카운트다운을 취소하고 해제합니다(뒤로가기·홈 이탈·재시작·화면 종료). */
+fun GugudanUiState.clearTimeAttackCountdown(): GugudanUiState =
+    if (countdownValue == null) this else copy(countdownValue = null)
 
 /**
  * 60초 타임어택을 시작할 때 만든 문제 시퀀스([questions]: 현재 문제 1개 + 다음 문제들)로
@@ -408,8 +444,9 @@ fun GugudanUiState.withTableScope(scope: TableScope): GugudanUiState {
     )
 }
 
-/** 직접 입력 키패드에 숫자 한 자리를 덧붙입니다. 최대 [KEYPAD_MAX_DIGITS]자리까지 받습니다. */
+/** 직접 입력 키패드에 숫자 한 자리를 덧붙입니다. 최대 [KEYPAD_MAX_DIGITS]자리까지 받습니다. 카운트다운 중에는 무시합니다. */
 fun GugudanUiState.appendKeypadDigit(digit: Int): GugudanUiState {
+    if (isCountingDown) return this
     if (digit !in 0..9) return this
     if (keypadInput.length >= KEYPAD_MAX_DIGITS) return this
     if (keypadInput.isEmpty() && digit == 0) return this
