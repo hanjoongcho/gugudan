@@ -3,6 +3,7 @@ package me.blog.korn123.gugudan.ui
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
@@ -897,20 +901,122 @@ private fun InputModeSelector(
     selectedMode: InputMode,
     onSelectMode: (InputMode) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     val modes = InputMode.entries
-    SingleChoiceSegmentedButtonRow(modifier = modifier.fillMaxWidth()) {
-        modes.forEachIndexed { index, mode ->
-            SegmentedButton(
-                selected = mode == selectedMode,
-                onClick = { onSelectMode(mode) },
-                shape = SegmentedButtonDefaults.itemShape(index = index, count = modes.size),
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 10.dp),
+    ) {
+        modes.chunked(2).forEach { rowModes ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp),
             ) {
-                Text(
-                    text = stringResource(mode.labelRes()),
-                    maxLines = 1,
-                    softWrap = false,
-                    overflow = TextOverflow.Ellipsis,
+                rowModes.forEach { mode ->
+                    InputModeButton(
+                        mode = mode,
+                        selected = mode == selectedMode,
+                        onClick = { onSelectMode(mode) },
+                        compact = compact,
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InputModeButton(
+    mode: InputMode,
+    selected: Boolean,
+    onClick: () -> Unit,
+    compact: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val containerColor =
+        if (selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            MaterialTheme.colorScheme.surface
+        }
+    val contentColor =
+        if (selected) {
+            MaterialTheme.colorScheme.onPrimary
+        } else {
+            MaterialTheme.colorScheme.onSurface
+        }
+    Surface(
+        selected = selected,
+        onClick = onClick,
+        shape = RoundedCornerShape(if (compact) 10.dp else 14.dp),
+        color = containerColor,
+        contentColor = contentColor,
+        border =
+            if (selected) {
+                null
+            } else {
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            },
+        modifier =
+            modifier
+                .height(if (compact) 40.dp else 60.dp),
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = if (compact) 8.dp else 12.dp),
+            horizontalArrangement = Arrangement.Center,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (mode.isChoiceGrid) {
+                GridModeIcon(
+                    gridSize = mode.columns,
+                    color = contentColor,
+                    modifier = Modifier.size(if (compact) 14.dp else 20.dp),
+                )
+                Spacer(modifier = Modifier.width(if (compact) 6.dp else 8.dp))
+            }
+            Text(
+                text = stringResource(mode.labelRes()),
+                color = contentColor,
+                fontSize = if (compact) 13.sp else 15.sp,
+                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+    }
+}
+
+/** 보기 그리드 방식(2×2·3×3·4×4)을 나타내는 둥근 정사각 미니 격자 아이콘입니다. */
+@Composable
+private fun GridModeIcon(
+    gridSize: Int,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Canvas(modifier = modifier) {
+        val cells = gridSize.coerceAtLeast(2)
+        val total = size.minDimension
+        val gap = total * if (cells >= 4) 0.08f else 0.11f
+        val cell = (total - gap * (cells - 1)) / cells
+        val corner = cell * 0.22f
+        val inset = (total - (cell * cells + gap * (cells - 1))) / 2f
+        for (row in 0 until cells) {
+            for (column in 0 until cells) {
+                drawRoundRect(
+                    color = color,
+                    topLeft =
+                        Offset(
+                            x = inset + column * (cell + gap),
+                            y = inset + row * (cell + gap),
+                        ),
+                    size = Size(cell, cell),
+                    cornerRadius = CornerRadius(corner, corner),
                 )
             }
         }
@@ -993,6 +1099,7 @@ private fun HallOfFameScreen(
             InputModeSelector(
                 selectedMode = state.hallOfFameBoard.inputMode,
                 onSelectMode = onSelectInputMode,
+                compact = true,
             )
         }
 

@@ -60,7 +60,7 @@ gugudan/
 │           ├── HallOfFameRoomTest.kt         # Robolectric 위 명예의 전당 영속성 테스트
 │           ├── HallOfFameRulesTest.kt        # 순위 정렬·Top 10 컷오프·닉네임 규칙 테스트
 │           ├── HallOfFameSessionTest.kt      # 명예의 전당 등록 가능 조건·정확도 계산 테스트
-│           ├── InputModeTest.kt             # 답 입력 방식(2×2·3×3·4×4·키패드) 보기 수·저장 이름 호환 테스트
+│           ├── InputModeTest.kt             # 답 입력 방식(2×2·3×3·4×4·직접 입력) 보기 수·저장 이름 호환 테스트
 │           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
 │           ├── SpeedRankingRepositoryTest.kt # 최단시간 등록·Top 10 유지·조합 분리 테스트
 │           ├── SpeedRankingRoomTest.kt       # Robolectric 위 최단시간 영속성 테스트
@@ -107,7 +107,7 @@ app/src/main/java/me/blog/korn123/gugudan/
 ├── model/                         # 순수 Kotlin 모델·상수·화면 상태
 │   ├── GugudanModels.kt           # TABLE_RANGE(2..9)·EXTENDED_TABLE_RANGE(10..19), MULTIPLIER_RANGE,
 │   │                              #   MAX_TABLE_ANSWER(361), KEYPAD_MAX_DIGITS(3), QUIZ_QUESTION_COUNT(10), DEFAULT_CHOICE_COUNT(4),
-│   │                              #   GameMode·InputMode(2×2·3×3·4×4·키패드)·TableScope, Question·AnswerRecord·MultiplicationRow,
+│   │                              #   GameMode·InputMode(2×2·3×3·4×4·직접 입력)·TableScope, Question·AnswerRecord·MultiplicationRow,
 │   │                              #   Screen(sealed interface), FeedbackState, GugudanUiState, 상태 확장 함수
 │   ├── TableMastery.kt            # 단별 최고 별점·정확도 모델
 │   ├── HallOfFame.kt              # 60초 타임어택 기록·조합·등록 결과·보드 타입

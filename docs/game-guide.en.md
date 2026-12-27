@@ -18,7 +18,7 @@ On the home screen, pick one of two options under `Practice range`. Changing the
 
 ## 2. Answer input
 
-Pick the mode for the next game with the `Answer input` split button on the home screen. Practice started from the times table follows the same setting.
+Pick the mode for the next game with the 2-column × 2-row `Answer input` buttons on the home screen (a mini grid icon plus label for the three grid modes, label only for `Keypad`). Practice started from the times table follows the same setting.
 
 | Mode | Screen | Input | Notes |
 | --- | --- | --- | --- |

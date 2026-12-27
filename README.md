@@ -98,7 +98,7 @@ What follows is a feature summary. Screen-by-screen usage is in the [Game Guide]
 - **4×4** — One correct answer and fifteen unique wrong answers fill a 4×4 grid of sixteen buttons, freshly shuffled for every question, so all sixteen cells change to new numbers after each correct answer.
 - **Keypad** — Enter the answer with the digits 0–9, delete (⌫), and the OK button. Up to three digits can be entered (enough for `19 × 19 = 361`), and the digits you entered are graded as they are.
 - Across every grid mode the choices never repeat and always contain exactly one correct answer; when the usual distractors run short, nearby positive integers fill the rest.
-- On the home screen, choose the answer-input mode for the next game from the split button.
+- On the home screen, choose the answer-input mode for the next game from the 2-column × 2-row `Answer input` buttons (a mini grid icon plus label for the three grid modes, label only for `Keypad`).
 
 ### Score · combo
 
