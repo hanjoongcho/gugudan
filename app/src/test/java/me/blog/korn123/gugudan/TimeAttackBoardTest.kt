@@ -151,7 +151,7 @@ class TimeAttackBoardTest {
                     changedIndexes.single(),
                 )
                 beforeBoard.indices.filter { it != changedIndexes.single() }.forEach { index ->
-                    assertEquals("${mode.name}#seed$seed $index번 칸 유지", beforeBoard[index], afterBoard[index])
+                    assertEquals("${mode.name}#seed$seed ${index}번 칸 유지", beforeBoard[index], afterBoard[index])
                 }
                 assertFalse(
                     "${mode.name}#seed$seed 새 숫자는 기존 보드에 없어야 함: ${afterBoard[changedIndexes.single()]}",
