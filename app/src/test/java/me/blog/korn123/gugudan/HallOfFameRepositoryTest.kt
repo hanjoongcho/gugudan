@@ -112,6 +112,19 @@ class HallOfFameRepositoryTest {
         }
 
     @Test
+    fun submit_keepsGridModesSeparateFromExistingMultipleChoiceBoard() =
+        runBlocking {
+            repository.submit(entry(score = 100, inputMode = InputMode.MULTIPLE_CHOICE))
+            repository.submit(entry(score = 200, inputMode = InputMode.GRID_3X3))
+            repository.submit(entry(score = 300, inputMode = InputMode.GRID_4X4))
+
+            assertEquals(100, repository.top(HallOfFameBoard(TableScope.BASIC, InputMode.MULTIPLE_CHOICE)).single().score)
+            assertEquals(200, repository.top(HallOfFameBoard(TableScope.BASIC, InputMode.GRID_3X3)).single().score)
+            assertEquals(300, repository.top(HallOfFameBoard(TableScope.BASIC, InputMode.GRID_4X4)).single().score)
+            assertEquals(3, dao.all().size)
+        }
+
+    @Test
     fun observeTop_emitsRankedBoard() =
         runBlocking {
             repository.submit(entry(score = 40, achievedAt = 1L))

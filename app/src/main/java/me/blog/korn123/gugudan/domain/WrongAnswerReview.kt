@@ -1,5 +1,6 @@
 package me.blog.korn123.gugudan.domain
 
+import me.blog.korn123.gugudan.model.DEFAULT_CHOICE_COUNT
 import me.blog.korn123.gugudan.model.Question
 import me.blog.korn123.gugudan.model.TableScope
 import me.blog.korn123.gugudan.model.WrongAnswerSummary
@@ -23,6 +24,7 @@ object WrongAnswerRules {
 fun buildReviewQuestions(
     wrongAnswers: List<WrongAnswerSummary>,
     limit: Int = WrongAnswerRules.REVIEW_QUESTION_LIMIT,
+    choiceCount: Int = DEFAULT_CHOICE_COUNT,
     random: Random = Random.Default,
 ): List<Question> {
     if (limit <= 0) return emptyList()
@@ -32,6 +34,14 @@ fun buildReviewQuestions(
         .take(limit)
         .map { wrongAnswer ->
             val answer = wrongAnswer.left * wrongAnswer.right
+            val scopeMax = TableScope.ofTable(wrongAnswer.left).maxAnswer
+            val baseUpper = maxOf(answer, scopeMax)
+            val upper =
+                if (choiceCount > DEFAULT_CHOICE_COUNT) {
+                    minOf(scopeMax, maxOf(baseUpper, answer + choiceCount * 3))
+                } else {
+                    baseUpper
+                }
             Question(
                 left = wrongAnswer.left,
                 right = wrongAnswer.right,
@@ -39,7 +49,8 @@ fun buildReviewQuestions(
                     left = wrongAnswer.left,
                     right = wrongAnswer.right,
                     answer = answer,
-                    answerBounds = 2..maxOf(answer, TableScope.ofTable(wrongAnswer.left).maxAnswer),
+                    answerBounds = 2..upper,
+                    choiceCount = choiceCount,
                     random = random,
                 ),
             )

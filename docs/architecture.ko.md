@@ -60,6 +60,7 @@ gugudan/
 │           ├── HallOfFameRoomTest.kt         # Robolectric 위 명예의 전당 영속성 테스트
 │           ├── HallOfFameRulesTest.kt        # 순위 정렬·Top 10 컷오프·닉네임 규칙 테스트
 │           ├── HallOfFameSessionTest.kt      # 명예의 전당 등록 가능 조건·정확도 계산 테스트
+│           ├── InputModeTest.kt             # 답 입력 방식(2×2·3×3·4×4·직접 입력) 보기 수·저장 이름 호환 테스트
 │           ├── MultiplicationTableTest.kt    # 구구단 표 데이터 테스트
 │           ├── SpeedRankingRepositoryTest.kt # 최단시간 등록·Top 10 유지·조합 분리 테스트
 │           ├── SpeedRankingRoomTest.kt       # Robolectric 위 최단시간 영속성 테스트
@@ -94,7 +95,7 @@ gugudan/
 └── gradlew / gradlew.bat
 ```
 
-- 테스트는 `app/src/test`(JVM)에만 있고, 테스트 클래스 25개(24개 파일)와 메모리 Fake DAO 4개로 이루어져 있습니다.
+- 테스트는 `app/src/test`(JVM)에만 있고, 테스트 클래스 26개(25개 파일)와 메모리 Fake DAO 4개로 이루어져 있습니다.
 - 스키마 JSON은 KSP의 `room.schemaLocation`이 `app/schemas`로 내보내고, DB를 바꿀 때마다 새 `N+1.json`을 같은 커밋에 넣습니다.
 
 ## 4. 패키지 구조
@@ -105,8 +106,8 @@ app/src/main/java/me/blog/korn123/gugudan/
 ├── MainActivity.kt                # Compose 진입점, ViewModel 연결
 ├── model/                         # 순수 Kotlin 모델·상수·화면 상태
 │   ├── GugudanModels.kt           # TABLE_RANGE(2..9)·EXTENDED_TABLE_RANGE(10..19), MULTIPLIER_RANGE,
-│   │                              #   MAX_TABLE_ANSWER(361), KEYPAD_MAX_DIGITS(3), QUIZ_QUESTION_COUNT(10),
-│   │                              #   GameMode·InputMode·TableScope, Question·AnswerRecord·MultiplicationRow,
+│   │                              #   MAX_TABLE_ANSWER(361), KEYPAD_MAX_DIGITS(3), QUIZ_QUESTION_COUNT(10), DEFAULT_CHOICE_COUNT(4),
+│   │                              #   GameMode·InputMode(2×2·3×3·4×4·직접 입력)·TableScope, Question·AnswerRecord·MultiplicationRow,
 │   │                              #   Screen(sealed interface), FeedbackState, GugudanUiState, 상태 확장 함수
 │   ├── TableMastery.kt            # 단별 최고 별점·정확도 모델
 │   ├── HallOfFame.kt              # 60초 타임어택 기록·조합·등록 결과·보드 타입
@@ -259,7 +260,7 @@ class GugudanViewModel @JvmOverloads constructor(
 | `max_combo` | INTEGER | 최대 콤보 |
 | `achieved_at` | INTEGER | 달성 시각 |
 | `table_scope` | TEXT | 연습 범위(`BASIC` / `EXTENDED`) |
-| `input_mode` | TEXT | 답 입력 방식(`MULTIPLE_CHOICE` / `KEYPAD`) |
+| `input_mode` | TEXT | 답 입력 방식(`MULTIPLE_CHOICE`(2×2) / `GRID_3X3` / `GRID_4X4` / `KEYPAD`) |
 
 - `(table_scope, input_mode)` 조합마다 Top 10만 유지합니다(`insertAndTrim`).
 - 정렬: `score DESC, accuracy DESC, max_combo DESC, achieved_at ASC, id ASC`.
@@ -308,17 +309,17 @@ class GugudanViewModel @JvmOverloads constructor(
 
 ## 11. 문자열과 다국어
 
-- 화면 문구는 `res/values/strings.xml`(한국어)과 `res/values-en/strings.xml`(영어) 두 벌이고, `<string>`·`<plurals>` 개수와 포맷 인자가 1:1로 같습니다(각 121개 `<string>`, 2026-12-23 기준).
+- 화면 문구는 `res/values/strings.xml`(한국어)과 `res/values-en/strings.xml`(영어) 두 벌이고, `<string>`·`<plurals>` 개수와 포맷 인자가 1:1로 같습니다(각 123개 `<string>`, 2026-12-27 기준).
 - 화면 문구는 전부 리소스에 있고 `ui/`에 하드코딩하지 않습니다. 수량 문구는 `pluralStringResource()`, 날짜는 기기 로케일 포맷터를 씁니다.
 - `model`·`domain`·ViewModel은 화면 문구를 갖지 않고, 문구를 고르는 조건만 상태로 넘깁니다.
 
 ## 12. 테스트 전략
 
-테스트는 모두 `app/src/test`(JVM)에 있고 `app/src/androidTest` 소스셋과 Compose UI 테스트는 없습니다. 2026-12-23 `origin/main`(커밋 `8ce82fe`) 기준 **테스트 클래스 25개(24개 파일)와 메모리 Fake DAO 4개, `@Test` 137개**입니다.
+테스트는 모두 `app/src/test`(JVM)에 있고 `app/src/androidTest` 소스셋과 Compose UI 테스트는 없습니다. 2026-12-27 기준 **테스트 클래스 26개(25개 파일)와 메모리 Fake DAO 4개, `@Test` 147개**입니다.
 
 | 대상 | 방식 | 대표 파일 |
 | --- | --- | --- |
-| `model`·`domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `TableMasteryRulesTest`, `HallOfFameRulesTest`, `SpeedRankingRulesTest`, `SpeedStopwatchTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
+| `model`·`domain` | 순수 JUnit. Android 없이 초 단위로 실행 | `GugudanEngineTest`, `MultiplicationTableTest`, `TableScopeTest`, `InputModeTest`, `TableMasteryRulesTest`, `HallOfFameRulesTest`, `SpeedRankingRulesTest`, `SpeedStopwatchTest`, `WrongAnswerReviewTest`, `FeedbackRulesTest` |
 | `data` (DAO 트랜잭션·Repository 매핑) | 메모리 Fake DAO로 SQL 없이 규칙 검증 | `WrongAnswerDaoTest`, `HallOfFameRepositoryTest`, `SpeedRankingRepositoryTest`, `TableMasteryRepositoryTest` |
 | `data/local` (실제 SQL·영속성) | Robolectric + in-memory Room | `WrongAnswerRoomTest`, `TableMasteryRoomTest`, `HallOfFameRoomTest`, `SpeedRankingRoomTest`, `GugudanDatabaseMigrationTest` |
 | `data/feedback`·설정 영속성 | Robolectric + 실제 `SharedPreferences` | `FeedbackSettingsRepositoryTest`, `HallOfFameNicknameRepositoryTest` |

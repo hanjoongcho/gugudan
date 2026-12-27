@@ -79,6 +79,23 @@ class WrongAnswerReviewTest {
     }
 
     @Test
+    fun buildReviewQuestions_generatesRequestedChoiceCountForGridModes() {
+        val questions =
+            buildReviewQuestions(
+                wrongAnswers = listOf(summary(7, 8), summary(5, 6)),
+                choiceCount = InputMode.GRID_4X4.questionChoiceCount,
+                random = Random(21),
+            )
+
+        assertEquals(2, questions.size)
+        questions.forEach { question ->
+            assertEquals(16, question.choices.size)
+            assertEquals(16, question.choices.toSet().size)
+            assertEquals(1, question.choices.count { it == question.answer })
+        }
+    }
+
+    @Test
     fun buildReviewQuestions_returnsEmptyWhenNothingToReview() {
         assertTrue(buildReviewQuestions(emptyList()).isEmpty())
         assertTrue(buildReviewQuestions(listOf(summary(3, 3)), limit = 0).isEmpty())

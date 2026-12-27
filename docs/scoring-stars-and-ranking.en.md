@@ -55,7 +55,7 @@ Finish a single-table practice of 10 questions and earn that table's stars by ac
 
 | Item | Rule |
 | --- | --- |
-| Boards | Practice range (`2~9` / `10~19`) × answer input (`4 choices` / `number pad`) = **4 combinations** |
+| Boards | Practice range (`2~9` / `10~19`) × answer input (`2×2` / `3×3` / `4×4` / `Keypad`) = **8 combinations** |
 | Records kept | **Top 10** per combination. From 11th place nothing is stored. |
 | Sort 1 | Higher score first |
 | Sort 2 | Higher accuracy first (on a tie) |
@@ -63,6 +63,7 @@ Finish a single-table practice of 10 questions and earn that table's stars by ac
 | Sort 4 | Earlier achievement time first, then lower stored id |
 
 - The app's ranking (`HallOfFameRules`) uses the same order as the DB query's `ORDER BY score DESC, accuracy DESC, max_combo DESC, achieved_at ASC, id ASC`.
+- Existing `4 choices` (`MULTIPLE_CHOICE`) and `number pad` (`KEYPAD`) records keep their `input_mode` names and are listed as they are on the `2×2` and `Keypad` boards.
 - Inserting a record and deleting rows pushed out of the top 10 happen in one transaction (`insertAndTrim`).
 - The registration result reports the rank; a score outside the top 10 is answered with the score and that fact only.
 - On the Hall of Fame screen each record shows **rank, nickname, score, accuracy, max combo, and achievement date** (device locale), with an empty-state card when nothing is recorded.
@@ -89,7 +90,7 @@ Finish a single-table practice of 10 questions and earn that table's stars by ac
 
 | Item | Rule |
 | --- | --- |
-| Boards | Practice range (`2~9` / `10~19`) × answer input (`4 choices` / `number pad`) = **4 combinations** |
+| Boards | Practice range (`2~9` / `10~19`) × answer input (`2×2` / `3×3` / `4×4` / `Keypad`) = **8 combinations** |
 | Records kept | **Top 10** per combination. From 11th place nothing is stored. |
 | Sort 1 | Shorter elapsed time first |
 | Sort 2 | On a tie, earlier achievement time first, then lower stored id |

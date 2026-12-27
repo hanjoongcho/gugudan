@@ -1,6 +1,7 @@
 package me.blog.korn123.gugudan.domain
 
 import me.blog.korn123.gugudan.model.ALL_TABLE_RANGE
+import me.blog.korn123.gugudan.model.DEFAULT_CHOICE_COUNT
 import me.blog.korn123.gugudan.model.MULTIPLIER_RANGE
 import me.blog.korn123.gugudan.model.MAX_TABLE_ANSWER
 import me.blog.korn123.gugudan.model.MultiplicationRow
@@ -31,6 +32,7 @@ object GugudanEngine {
         tables: Set<Int>,
         multipliers: IntRange = MULTIPLIER_RANGE,
         previous: Question? = null,
+        choiceCount: Int = DEFAULT_CHOICE_COUNT,
         random: Random = Random.Default,
     ): Question {
         val validTables = tables.filter { it in ALL_TABLE_RANGE }.ifEmpty { (2..9).toList() }
@@ -48,32 +50,46 @@ object GugudanEngine {
         }
 
         val answer = left * right
+        val baseUpper = maxOf(answer, validTables.max() * validMultipliers.last)
+        // 보기가 많은 그리드(3×3·4×4)는 오답을 고를 범위가 좁지 않도록 정답 위쪽에 여유를 둡니다.
+        // 4지선다(기본 4개)는 기존 범위를 그대로 유지합니다.
+        val answerUpper =
+            if (choiceCount > DEFAULT_CHOICE_COUNT) {
+                minOf(MAX_TABLE_ANSWER, maxOf(baseUpper, answer + choiceCount * 3))
+            } else {
+                baseUpper
+            }
         val choices =
             generateChoices(
                 left = left,
                 right = right,
                 answer = answer,
-                answerBounds = 2..maxOf(answer, validTables.max() * validMultipliers.last),
+                answerBounds = 2..answerUpper,
+                choiceCount = choiceCount,
                 random = random,
             )
         return Question(left = left, right = right, choices = choices)
     }
 
     /**
-     * 정답을 포함한 서로 다른 보기 4개를 만듭니다.
+     * 정답을 포함한 서로 다른 보기 [choiceCount]개를 만듭니다.
      *
      * 오답 보기는 이웃한 곱(`left × (right ± 1)`, `(left ± 1) × right`)과 정답의
      * 일·십의 자리를 흔든 값(±1, ±2, ±10)에서 뽑으므로, 2~9단뿐 아니라
      * 10~19단(정답 최대 `19 × 19 = 361`)에서도 계산해 봐야 고를 수 있는 보기가 됩니다.
-     * [answerBounds]는 답으로 인정하는 숫자 범위이며, 모든 보기는 이 범위 안에 있습니다.
+     * [answerBounds]는 답으로 인정하는 숫자 범위이며, 보기는 가능한 한 이 범위 안에서
+     * 중복 없이 채웁니다. 범위가 보기 수보다 좁은 극단적인 경우에는 범위 밖의 가까운
+     * 양의 정수로 채워서 항상 [choiceCount]개가 나오게 합니다.
      */
     fun generateChoices(
         left: Int,
         right: Int,
         answer: Int,
         answerBounds: IntRange = 2..MAX_TABLE_ANSWER,
+        choiceCount: Int = DEFAULT_CHOICE_COUNT,
         random: Random = Random.Default,
     ): List<Int> {
+        val neededWrong = (choiceCount - 1).coerceAtLeast(1)
         val candidates = linkedSetOf<Int>()
 
         val plausiblePool =
@@ -92,18 +108,28 @@ object GugudanEngine {
                 .shuffled(random)
 
         for (candidate in plausiblePool) {
-            if (candidates.size >= 3) break
+            if (candidates.size >= neededWrong) break
             candidates.add(candidate)
         }
 
         // 후보가 모자라면(범위 경계의 문제) 정답에서 가까운 값부터 채웁니다.
-        var distance = 3
-        while (candidates.size < 3 && distance <= answerBounds.last - answerBounds.first) {
+        var distance = 1
+        while (candidates.size < neededWrong && distance <= answerBounds.last - answerBounds.first) {
             for (candidate in intArrayOf(answer - distance, answer + distance)) {
-                if (candidates.size >= 3) break
+                if (candidates.size >= neededWrong) break
                 if (candidate in answerBounds && candidate != answer) candidates.add(candidate)
             }
             distance++
+        }
+
+        // 보기 범위가 보기 수보다 좁은 극단적인 경우에는 가까운 양의 정수로 채웁니다.
+        var fallbackDistance = 1
+        while (candidates.size < neededWrong) {
+            for (candidate in intArrayOf(answer - fallbackDistance, answer + fallbackDistance)) {
+                if (candidates.size >= neededWrong) break
+                if (candidate >= 1 && candidate != answer) candidates.add(candidate)
+            }
+            fallbackDistance++
         }
 
         return (candidates + answer).shuffled(random)
